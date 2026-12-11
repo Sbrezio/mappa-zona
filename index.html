@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mappa Zona</title>
+<meta name="description" content="Mappa Zona: app per la ricerca in zona.">
+<!-- I motori di ricerca non devono indicizzare l'app -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d7a46">
+<!-- Installazione sulla schermata principale -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone/icona.svg" type="image/svg+xml">
+<link rel="icon" href="icone/icona-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mappa Zona">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div id="app">
+  <header class="barra">
+    <img src="icone/icona.svg" alt="" width="32" height="32">
+    <h1>Mappa Zona</h1>
+    <span id="stato-rete" class="stato" role="status"></span>
+  </header>
+
+  <main class="contenuto">
+    <section class="scheda">
+      <h2>App in costruzione</h2>
+      <p>Questa è la prima versione: serve a controllare che l'app si apra e si possa installare sul telefono.</p>
+      <p>La mappa arriverà nella prossima fase.</p>
+      <p class="nota">Versione <span id="versione"></span></p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

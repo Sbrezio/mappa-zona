@@ -1,0 +1,58 @@
+/* Stile di base dell'app. Colori presi dal prototipo approvato:
+   bianco e inchiostro, verde scuro per i comandi. Tema chiaro e scuro automatico. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #15181a);
+  --ink: light-dark(#17201b, #eef1ee);
+  --mute: light-dark(#5d6a62, #a3ada6);
+  --line: light-dark(#dde3df, #2f3634);
+  --soft: light-dark(#f3f6f4, #1f2422);
+  --acc: light-dark(#1d7a46, #4cc17f);
+  --accInk: light-dark(#ffffff, #0e1a13);
+  --warn: light-dark(#b3261e, #f2857c);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+
+#app { min-height: 100%; display: grid; grid-template-rows: auto 1fr; }
+
+/* Barra in alto: tiene conto della tacca dei telefoni (safe-area) */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+}
+.barra h1 { font-size: 18px; margin: 0 auto 0 0; font-weight: 700; }
+.barra img { border-radius: 8px; }
+
+/* Indicatore della connessione */
+.stato {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 4px 10px;
+  background: var(--soft);
+  color: var(--mute);
+}
+.stato.offline { background: var(--warn); color: #fff; }
+
+.contenuto { display: grid; place-items: center; padding: 20px; }
+.scheda {
+  max-width: 420px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.scheda h2 { margin: 0 0 8px; font-size: 20px; }
+.scheda p { margin: 0 0 10px; }
+.nota { color: var(--mute); font-size: 13px; }

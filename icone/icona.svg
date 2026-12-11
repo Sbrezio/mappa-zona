@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icona: quadrato verde con un segnaposto bianco e un puntino verde al centro -->
+  <rect width="512" height="512" rx="112" fill="#1d7a46"/>
+  <path d="M256 92c-70 0-126 56-126 126 0 92 126 206 126 206s126-114 126-206c0-70-56-126-126-126z" fill="#ffffff"/>
+  <circle cx="256" cy="218" r="48" fill="#1d7a46"/>
+</svg>
