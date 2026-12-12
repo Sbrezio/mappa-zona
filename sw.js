@@ -1,9 +1,9 @@
 // Service worker: tiene una copia dei file dell'app sul dispositivo,
 // così l'app si installa e si apre anche senza rete.
 // Strategia: prima la rete (per avere sempre l'ultima versione), copia locale se manca la rete.
-// I dati del database NON passano da qui: questa copia riguarda solo i file dell'app.
+// I dati del database e le immagini delle mappe NON passano da qui: questa copia riguarda solo i file dell'app.
 
-const VERSIONE = '0.1.0';
+const VERSIONE = '0.2.0';
 const NOME_CACHE = `mappa-zona-${VERSIONE}`;
 
 const FILE_APP = [
@@ -11,6 +11,14 @@ const FILE_APP = [
   'index.html',
   'css/app.css',
   'js/app.js',
+  'js/proiezioni.js',
+  'js/strati.js',
+  'js/mappa.js',
+  'js/pannello-layer.js',
+  'vendor/ol-10.11.0/ol.js',
+  'vendor/ol-10.11.0/ol.css',
+  'vendor/proj4-2.23.0/proj4.js',
+  'confini/comuni-temporaneo.geojson',
   'manifest.webmanifest',
   'icone/icona.svg',
   'icone/icona-192.png',

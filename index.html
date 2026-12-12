@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mappa Zona</title>
-<meta name="description" content="Mappa Zona: app per la ricerca in zona.">
+<meta name="description" content="Mappa Zona">
 <!-- I motori di ricerca non devono indicizzare l'app -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d7a46">
@@ -17,7 +17,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mappa Zona">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- Librerie (copie locali con versione fissata, vedi cartella vendor) -->
+<link rel="stylesheet" href="vendor/ol-10.11.0/ol.css">
 <link rel="stylesheet" href="css/app.css">
+<script src="vendor/proj4-2.23.0/proj4.js"></script>
+<script src="vendor/ol-10.11.0/ol.js"></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -28,14 +32,19 @@
     <span id="stato-rete" class="stato" role="status"></span>
   </header>
 
-  <main class="contenuto">
-    <section class="scheda">
-      <h2>App in costruzione</h2>
-      <p>Questa è la prima versione: serve a controllare che l'app si apra e si possa installare sul telefono.</p>
-      <p>La mappa arriverà nella prossima fase.</p>
-      <p class="nota">Versione <span id="versione"></span></p>
-    </section>
+  <main class="area-mappa">
+    <div id="mappa" aria-label="Mappa"></div>
+
+    <button id="pulsante-layer" class="pulsante-mappa" aria-expanded="false" aria-controls="pannello-layer">Layer</button>
+    <div id="pannello-layer" class="pannello" role="dialog" aria-label="Layer della mappa" hidden></div>
+
+    <button id="pulsante-posizione" class="pulsante-tondo" aria-label="Mostra dove sono" title="Dove sono">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+
+    <div id="avviso" class="avviso" role="status" hidden></div>
   </main>
 </div>
+<noscript>Per usare Mappa Zona serve JavaScript attivo nel browser.</noscript>
 </body>
 </html>

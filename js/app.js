@@ -1,10 +1,12 @@
 // Punto di partenza dell'app (modulo ES, nessuna compilazione).
 
-// Numero di versione mostrato in fondo alla pagina.
-// Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-const VERSIONE = '0.1.0';
+import { registraProiezioni } from './proiezioni.js';
+import { creaMappa } from './mappa.js';
+import { attivaPannelloLayer } from './pannello-layer.js';
 
-document.getElementById('versione').textContent = VERSIONE;
+// Numero di versione dell'app.
+// Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
+export const VERSIONE = '0.2.0';
 
 // Mostra se c'è connessione a internet.
 const statoRete = document.getElementById('stato-rete');
@@ -16,6 +18,11 @@ function aggiornaStatoRete() {
 window.addEventListener('online', aggiornaStatoRete);
 window.addEventListener('offline', aggiornaStatoRete);
 aggiornaStatoRete();
+
+// Mappa
+registraProiezioni();
+creaMappa('mappa');
+attivaPannelloLayer();
 
 // Registra il service worker (il programmino che permette l'installazione
 // e l'apertura dell'app anche senza rete).
