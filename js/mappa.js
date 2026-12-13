@@ -55,10 +55,6 @@ export function creaMappa(idContenitore) {
   if (scelte.vista) {
     mappa.getView().setCenter(scelte.vista.centro);
     mappa.getView().setZoom(scelte.vista.zoom);
-  } else {
-    confini.getSource().once('featuresloadend', () => {
-      mappa.getView().fit(confini.getSource().getExtent(), { padding: [30, 30, 30, 30] });
-    });
   }
   mappa.on('moveend', () => {
     const v = mappa.getView();
@@ -69,6 +65,17 @@ export function creaMappa(idContenitore) {
 
   attivaPosizione();
   return mappa;
+}
+
+// Confini dei comuni letti dal database (GeoJSON in gradi, WGS84).
+// Alla prima apertura la mappa si centra su tutti i comuni.
+export function caricaConfini(geojson) {
+  const sorgente = confini.getSource();
+  sorgente.clear();
+  sorgente.addFeatures(new ol.format.GeoJSON().readFeatures(geojson, { featureProjection: mappa.getView().getProjection() }));
+  if (!scelte.vista && sorgente.getFeatures().length) {
+    mappa.getView().fit(sorgente.getExtent(), { padding: [30, 30, 30, 30] });
+  }
 }
 
 export function leggiScelteCorrenti() {

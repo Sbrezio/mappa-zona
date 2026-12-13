@@ -152,3 +152,54 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .nota { color: var(--mute); font-size: 13px; }
+
+/* ---------- Utente nella barra ---------- */
+.utente { font-size: 14px; font-weight: 600; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pulsante.piccolo { min-height: 44px; padding: 6px 12px; }
+@media (max-width: 480px) {
+  .barra h1 { font-size: 16px; }
+  .utente { max-width: 30vw; }
+}
+
+/* ---------- Schermata di accesso ---------- */
+.schermata-accesso {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--soft);
+  overflow: auto;
+}
+.riquadro-accesso {
+  width: min(380px, 100%);
+  padding: 24px 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  text-align: center;
+}
+.riquadro-accesso img { border-radius: 12px; }
+.riquadro-accesso h2 { font-size: 20px; margin: 10px 0 16px; }
+.modulo-accesso { display: grid; gap: 12px; text-align: left; }
+.modulo-accesso p { margin: 0; }
+.campo { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.campo input {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 17px;
+}
+.campo input:focus { outline: 2px solid var(--acc); border-color: var(--acc); }
+.campo input.codice { font-size: 24px; letter-spacing: 0.3em; text-align: center; }
+.pulsante.principale { background: var(--acc); color: var(--accInk); border-color: var(--acc); }
+.pulsante:disabled { opacity: 0.6; }
+.errore-accesso { color: var(--warn); font-weight: 600; min-height: 1em; }
+.errore-accesso:empty { display: none; }
+.messaggio-accesso { padding: 10px 12px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); text-align: left; }
+.qr { display: block; width: 200px; height: 200px; margin: 0 auto; background: #fff; padding: 8px; border-radius: 8px; }
+.chiave { font-family: ui-monospace, Consolas, monospace; font-size: 14px; word-break: break-all; text-align: center; user-select: all; }

@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/app.css">
 <script src="vendor/proj4-2.23.0/proj4.js"></script>
 <script src="vendor/ol-10.11.0/ol.js"></script>
+<script src="vendor/supabase-js-2.120.0/supabase.js"></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -29,7 +30,9 @@
   <header class="barra">
     <img src="icone/icona.svg" alt="" width="32" height="32">
     <h1>Mappa Zona</h1>
+    <span id="utente-corrente" class="utente"></span>
     <span id="stato-rete" class="stato" role="status"></span>
+    <button id="pulsante-esci" class="pulsante piccolo" type="button" hidden>Esci</button>
   </header>
 
   <main class="area-mappa">
@@ -45,6 +48,8 @@
     <div id="avviso" class="avviso" role="status" hidden></div>
   </main>
 </div>
+<!-- Schermata di accesso: la costruisce js/accesso.js -->
+<div id="schermata-accesso" class="schermata-accesso" role="dialog" aria-modal="true" aria-label="Accesso"></div>
 <noscript>Per usare Mappa Zona serve JavaScript attivo nel browser.</noscript>
 </body>
 </html>

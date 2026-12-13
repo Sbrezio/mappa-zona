@@ -1,12 +1,14 @@
 // Punto di partenza dell'app (modulo ES, nessuna compilazione).
 
 import { registraProiezioni } from './proiezioni.js';
-import { creaMappa } from './mappa.js';
+import { creaMappa, caricaConfini, mostraAvviso } from './mappa.js';
 import { attivaPannelloLayer } from './pannello-layer.js';
+import { avviaAccesso, esci } from './accesso.js';
+import { db } from './database.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.2.0';
+export const VERSIONE = '0.3.0';
 
 // Mostra se c'è connessione a internet.
 const statoRete = document.getElementById('stato-rete');
@@ -19,10 +21,24 @@ window.addEventListener('online', aggiornaStatoRete);
 window.addEventListener('offline', aggiornaStatoRete);
 aggiornaStatoRete();
 
-// Mappa
+// Mappa (si vede già dietro la schermata di accesso; i dati arrivano solo dopo l'accesso)
 registraProiezioni();
 creaMappa('mappa');
 attivaPannelloLayer();
+
+// Pulsante "Esci" nella barra
+document.getElementById('pulsante-esci').addEventListener('click', () => esci());
+
+// Accesso: quando l'utente è dentro si caricano i dati
+avviaAccesso(async (profilo) => {
+  const utente = document.getElementById('utente-corrente');
+  utente.textContent = profilo.ruolo === 'host' ? `${profilo.nome_visualizzato} (host)` : profilo.nome_visualizzato;
+  document.getElementById('pulsante-esci').hidden = false;
+
+  const { data, error } = await db.rpc('confini_comuni');
+  if (error) mostraAvviso('Non riesco a leggere i confini dei comuni dal database', 6000);
+  else caricaConfini(data);
+});
 
 // Registra il service worker (il programmino che permette l'installazione
 // e l'apertura dell'app anche senza rete).

@@ -127,7 +127,7 @@ export function coloraCatasto(strato, sfondoFoto) {
 }
 
 // ---------- Confini dei comuni ----------
-// Fino alla fase 3 i confini stanno in un file nell'app; poi verranno dal database.
+// I confini arrivano dal database dopo l'accesso (vedi caricaConfini in mappa.js).
 
 export function creaConfini() {
   const aloneBianco = new ol.style.Stroke({ color: 'rgba(255,255,255,0.9)', width: 4 });
@@ -143,8 +143,6 @@ export function creaConfini() {
 
   return new ol.layer.Vector({
     source: new ol.source.Vector({
-      url: 'confini/comuni-temporaneo.geojson',
-      format: new ol.format.GeoJSON(),
       attributions: 'Confini dei comuni © ISTAT',
     }),
     style: (elemento, risoluzione) => {
