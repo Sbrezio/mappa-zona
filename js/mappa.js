@@ -78,6 +78,10 @@ export function caricaConfini(geojson) {
   }
 }
 
+export function laMappa() {
+  return mappa;
+}
+
 export function leggiScelteCorrenti() {
   return { ...scelte };
 }

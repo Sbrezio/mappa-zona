@@ -4,6 +4,7 @@
 
 import { SFONDI } from './strati.js';
 import { impostaSfondo, impostaStrato, leggiScelteCorrenti } from './mappa.js';
+import { citofoniVisibili, mostraCitofoni, numeroCitofoni } from './citofoni-mappa.js';
 
 const STRATI = [
   { id: 'catasto', nome: 'Catasto', nota: 'si vede ingrandendo' },
@@ -41,10 +42,12 @@ function costruisci(pannello) {
     pannello.append(riga(input, s.nome, s.nota));
   }
 
-  pannello.append(crea('p', {
-    className: 'nota',
-    textContent: 'I layer dei citofoni e dei puntini arriveranno quando ci sarà il database.',
-  }));
+  pannello.append(crea('div', { className: 'gruppo', textContent: 'Dati' }));
+  const citofoni = crea('input', { type: 'checkbox', checked: citofoniVisibili() });
+  citofoni.addEventListener('change', () => mostraCitofoni(citofoni.checked));
+  const rigaCitofoni = riga(citofoni, 'Citofoni', String(numeroCitofoni()));
+  rigaCitofoni.querySelector('span').before(crea('span', { className: 'pallino-citofono' }));
+  pannello.append(rigaCitofoni);
 
   const chiudi = crea('button', { className: 'pulsante', type: 'button', textContent: 'Chiudi' });
   chiudi.addEventListener('click', () => apri(false));

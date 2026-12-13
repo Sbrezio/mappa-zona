@@ -80,7 +80,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pulsante-tondo {
   position: absolute;
   right: 14px;
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: calc(118px + env(safe-area-inset-bottom));
   z-index: 5;
   width: 52px;
   height: 52px;
@@ -203,3 +203,232 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .messaggio-accesso { padding: 10px 12px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); text-align: left; }
 .qr { display: block; width: 200px; height: 200px; margin: 0 auto; background: #fff; padding: 8px; border-radius: 8px; }
 .chiave { font-family: ui-monospace, Consolas, monospace; font-size: 14px; word-break: break-all; text-align: center; user-select: all; }
+
+/* ---------- Fase 4: citofoni e campanelli ---------- */
+
+/* Pulsante "+" per aggiungere un citofono */
+.pulsante-aggiungi {
+  position: absolute;
+  right: 12px;
+  bottom: calc(44px + env(safe-area-inset-bottom));
+  z-index: 5;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--acc);
+  color: var(--accInk);
+  font-size: 34px;
+  line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+.pulsante-aggiungi.attivo { background: var(--ink); color: var(--bg); }
+
+/* Suggerimento in alto con pulsanti (Annulla, Fatto) */
+.suggerimento {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: var(--ombra);
+}
+.suggerimento button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.suggerimento button.principale { background: var(--acc); border-color: var(--acc); color: var(--accInk); }
+
+/* Messaggio breve */
+.messaggio {
+  position: absolute;
+  left: 50%;
+  bottom: calc(120px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--ombra);
+}
+
+/* Scheda: in basso sul telefono, a destra sul computer */
+.scheda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  height: 66%;   /* altezza fissa: scrivendo, niente si sposta sotto il dito */
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18);
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) {
+  .scheda { left: auto; top: 0; width: 440px; height: auto; border-radius: 0; border-top: 0; border-left: 1px solid var(--line); }
+  .scheda:not([hidden]) ~ .messaggio { left: calc(50% - 220px); }
+}
+.scheda-carico { padding: 24px 16px; color: var(--mute); }
+.scheda-testa {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.scheda-testa h2 { font-size: 19px; line-height: 1.2; margin: 0; }
+.scheda-testa .sotto { color: var(--mute); font-size: 13px; margin-top: 2px; }
+.chiudi {
+  margin-left: auto;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  font-size: 22px;
+  cursor: pointer;
+}
+.scheda-corpo { padding: 8px 14px; }
+.nota-citofono { background: var(--soft); border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; white-space: pre-wrap; }
+.avviso-lettura { margin: 6px 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--mute); font-size: 14px; }
+
+.blocco { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; margin: 8px 0; }
+.blocco summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.griglia2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.griglia3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
+.campo-scheda { display: block; margin: 8px 0; font-size: 13px; color: var(--mute); }
+.campo-scheda input, .campo-scheda select, .campo-scheda textarea {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 16px;   /* 16 px: su iPhone evita l'ingrandimento automatico */
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.campo-scheda textarea { resize: vertical; }
+.campo-scheda :disabled { background: var(--soft); color: var(--mute); }
+.riga-pulsanti { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.riga-pulsanti.fondo { margin-top: 14px; }
+.riga-catasto { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 8px; font-size: 14px; }
+.esito-catasto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.codice-catasto { color: var(--mute); font-size: 12px; }
+.pulsante.pericolo { color: var(--warn); }
+.pulsante.principale.pericolo, .conferma .pulsante.pericolo { background: var(--warn); color: #fff; border-color: var(--warn); }
+.pulsante.piccolo { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.conferma { border: 2px solid var(--warn); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.conferma p { margin: 0 0 4px; }
+
+/* Riga del campanello: striscia colorata a sinistra, poi nome, ultimo aggiornamento e casella */
+.campanello {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.striscia { display: flex; flex-direction: column; min-height: 44px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.striscia i { flex: 1; display: block; }
+.campanello-testa { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.campanello-testa b { font-size: 16px; }
+.campanello-testa .pulsante { margin-left: auto; }
+.telefono { font-weight: 700; color: var(--acc); text-decoration: none; white-space: nowrap; padding: 8px 0; }
+.etichette { display: flex; flex-wrap: wrap; gap: 4px; }
+.etichetta { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 20px; white-space: nowrap; }
+.ultimo { font-size: 14px; color: var(--mute); margin-top: 2px; white-space: pre-wrap; }
+.ultimo .data { font-weight: 700; color: var(--ink); margin-right: 6px; white-space: nowrap; }
+
+.rapida { margin-top: 6px; }
+.rapida-riga { display: flex; gap: 6px; align-items: flex-start; }
+.rapida textarea {
+  flex: 1;
+  min-height: 44px;
+  max-height: 140px;
+  padding: 10px;
+  font-size: 16px;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.rapida textarea:focus { outline: 2px solid var(--acc); border-color: var(--acc); }
+.rapida .pulsante { flex: none; min-width: 76px; }
+.non-data { display: none; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.non-data input { width: 22px; height: 22px; margin: 0; accent-color: var(--acc); }
+.rapida.aperta .non-data { display: flex; }
+
+.dettaglio { background: var(--soft); border-radius: 12px; padding: 4px 12px; margin-top: 8px; }
+.dettaglio .campo-scheda input, .dettaglio .campo-scheda select { background: var(--bg); }
+.titoletto { font-size: 13px; color: var(--mute); font-weight: 700; margin-top: 10px; }
+.storico { list-style: none; margin: 4px 0; padding: 0; font-size: 14px; }
+.storico li { padding: 5px 0; border-bottom: 1px dashed var(--line); white-space: pre-wrap; }
+.storico .data { font-weight: 700; margin-right: 6px; }
+.storico .autore, .storico .non-contato { color: var(--mute); font-size: 12.5px; }
+.storico .non-contato { font-style: italic; }
+
+/* Domanda dopo una telefonata */
+.domanda-chiamata {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(420px, calc(100% - 24px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 2px solid var(--acc);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font-weight: 600;
+}
+.domanda-chiamata p { margin: 0 0 4px; }
+
+/* Pallino bianco nel pannello Layer */
+.pallino-citofono { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1.6px solid #2b2f2c; flex: none; }
+/* sul telefono, a scheda aperta, il messaggio va in alto per non coprire i pulsanti */
+@media (max-width: 899px) {
+  .scheda:not([hidden]) ~ .messaggio { bottom: auto; top: 12px; }
+}
+/* sul computer, a scheda aperta, i pulsanti di destra si spostano a sinistra della scheda */
+@media (min-width: 900px) {
+  .area-mappa:has(.scheda:not([hidden])) .pulsante-aggiungi,
+  .area-mappa:has(.scheda:not([hidden])) .pulsante-tondo { right: 454px; }
+  .area-mappa:has(.scheda:not([hidden])) .ol-attribution { right: 444px; }
+}
+/* proposta del catasto all'apertura di un citofono senza F.C.T., F.C.F. e P */
+.proposta-catasto { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--acc); font-size: 14px; }
