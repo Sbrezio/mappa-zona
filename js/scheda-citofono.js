@@ -14,7 +14,9 @@ const CHIAVE_CHIAMATA = 'mappa-zona:chiamata';
 const CHIAMATA_VALIDA_MS = 60 * 60 * 1000;   // la domanda dopo la telefonata vale per un'ora
 
 let azioni = { ricarica: () => {}, sposta: () => {}, vie: () => [], evidenzia: () => {} };
-let corrente = null;   // { citofono, campanelli, aperti: Set, nuovo }
+let corrente = null;   // { citofono, campanelli, aperti: Set, nuovo, veloci: Set }
+// "veloci": campanelli che alla prima apertura non avevano nome né cognome: nella riga si scrivono subito
+// cognome e nome, senza aprire la Scheda del campanello
 
 const scheda = () => document.getElementById('scheda');
 
@@ -43,13 +45,14 @@ export async function apriCitofono(id, { nuovo = false, mantieniScorrimento = fa
   }
   const primaApertura = !corrente || corrente.citofono.id !== id;
   const aperti = primaApertura ? new Set() : corrente.aperti;
-  corrente = { citofono: data.citofono, campanelli: data.campanelli, aperti, nuovo };
+  const veloci = primaApertura ? new Set() : corrente.veloci;
+  corrente = { citofono: data.citofono, campanelli: data.campanelli, aperti, nuovo, veloci };
   disegna();
   azioni.evidenzia(id);
   if (mantieniScorrimento) el.scrollTop = scorrimento;
   // Se F.C.T., F.C.F. e P sono vuoti, si chiede la proposta al catasto (una domanda per citofono aperto)
   if (nuovo || primaApertura) cercaCatasto(true);
-  if (nuovo) el.querySelector('[data-campo="via"]')?.focus();
+  if (nuovo) el.querySelector('.indirizzo-veloce [data-campo="via"]')?.focus();
 }
 
 export function chiudiScheda() {
@@ -71,6 +74,8 @@ function disegna() {
     contenuto.append(crea('p', { className: 'avviso-lettura', textContent: 'Sola lettura: questa zona non è tua.' }));
   }
   if (c.note) contenuto.append(crea('div', { className: 'nota-citofono', textContent: c.note }));
+  // citofono senza via (appena inserito): via e civico subito in alto, senza aprire la Scheda condominio
+  if (modificabile && (corrente.nuovo || !c.via)) contenuto.append(indirizzoVeloce(c));
   contenuto.append(schedaCondominio(c, modificabile));
   for (const b of campanelli) contenuto.append(rigaCampanello(b));
 
@@ -86,7 +91,7 @@ function disegna() {
 
 function testata() {
   const c = corrente.citofono;
-  const titolo = c.via ? `${c.via} ${c.civico ?? ''}`.trim() : 'Nuovo citofono';
+  const titolo = c.via ? `${c.via} ${c.civico ?? ''}`.trim() : 'Citofono';
   const n = corrente.campanelli.length;
   const sotto = [c.comune, c.amministratore ? `Amm. ${c.amministratore}` : '', `${n} ${n === 1 ? 'campanello' : 'campanelli'}`]
     .filter(Boolean).join(' · ');
@@ -135,11 +140,45 @@ function sceltaStato(valore, abilitato, salva) {
 
 // ---------- Scheda condominio (chiusa, aperta sui citofoni nuovi) ----------
 
+// Salva un campo del citofono e allinea le altre caselle dello stesso campo (via e civico compaiono due volte)
+async function salvaCitofono(campo, valore, input) {
+  const c = corrente.citofono;
+  const { error } = await dati.modificaCitofono(c.id, campo, valore);
+  if (error) { messaggio(testoErrore(error)); input.value = c[campo] ?? ''; return false; }
+  c[campo] = valore || null;
+  scheda().querySelectorAll(`[data-campo="${campo}"]`).forEach((x) => { if (x !== input && 'value' in x) x.value = valore; });
+  return true;
+}
+
+function indirizzoVeloce(c) {
+  const opz = (campo, extra = {}) => ({ campo, abilitato: true, salva: salvaEAggiorna, ...extra });
+  const riga = crea('div', { className: 'griglia2 indirizzo-veloce' }, [
+    casella('Via', c.via, opz('via', { lista: 'elenco-vie' })),
+    casella('Civico', c.civico, opz('civico')),
+  ]);
+  // Invio passa alla casella successiva: via → civico → cognome del primo campanello
+  const [via, civico] = riga.querySelectorAll('input');
+  via.enterKeyHint = 'next';
+  civico.enterKeyHint = 'next';
+  via.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); civico.focus(); } });
+  civico.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    scheda().querySelector('.nome-veloce input')?.focus();
+  });
+  return riga;
+}
+
+async function salvaEAggiorna(campo, valore, input) {
+  if (!(await salvaCitofono(campo, valore, input))) return;
+  messaggio('Salvato', 1200);
+  aggiornaTestata();
+  if (campo === 'via' || campo === 'civico') azioni.ricarica();
+}
+
 function schedaCondominio(c, modificabile) {
   const salva = async (campo, valore, input) => {
-    const { error } = await dati.modificaCitofono(c.id, campo, valore);
-    if (error) { messaggio(testoErrore(error)); input.value = c[campo] ?? ''; return; }
-    c[campo] = valore || null;
+    if (!(await salvaCitofono(campo, valore, input))) return;
     messaggio('Salvato', 1200);
     aggiornaTestata();
     if (campo === 'note') {
@@ -154,7 +193,7 @@ function schedaCondominio(c, modificabile) {
 
   const listaVie = crea('datalist', { id: 'elenco-vie' }, azioni.vie().map((v) => crea('option', { value: v })));
 
-  const blocco = crea('details', { className: 'blocco', open: corrente.nuovo }, [
+  const blocco = crea('details', { className: 'blocco' }, [
     crea('summary', { textContent: 'Scheda condominio' }),
     listaVie,
     crea('div', { className: 'griglia2' }, [
@@ -272,6 +311,7 @@ async function cercaCatasto(automatica) {
 
 function rigaCampanello(b) {
   const modificabile = corrente.citofono.modificabile;
+  if (modificabile && !b.nome && !b.cognome) corrente.veloci.add(b.id);
   const riga = crea('div', { className: 'campanello', dataset: { id: b.id } });
 
   // striscia con i colori dei layer collegati
@@ -299,12 +339,42 @@ function testaCampanello(b) {
     style: `background:${TIPI[t].colore};color:${testoScuro(TIPI[t].colore) ? '#111' : '#fff'}`,
     textContent: TIPI[t].nome,
   }));
+  // campanello senza nome: cognome e nome si scrivono qui (se la Scheda è aperta, si usano i campi della Scheda)
+  const veloce = corrente.veloci.has(b.id) && !aperto;
   return crea('div', { className: 'campanello-testa' }, [
-    crea('b', { textContent: nomePersona(b) }),
+    veloce ? nomeVeloce(b) : crea('b', { textContent: nomePersona(b) }),
     ...telefoni,
     etichette.length ? crea('span', { className: 'etichette' }, etichette) : null,
     pulsante,
   ]);
+}
+
+// Cognome e nome direttamente nella riga del campanello; si salvano uscendo dalla casella.
+// Invio: dal cognome al nome, dal nome all'aggiornamento.
+function nomeVeloce(b) {
+  const voce = (campo, testo) => {
+    const input = crea('input', { type: 'text', value: b[campo] ?? '', placeholder: testo, 'aria-label': testo });
+    input.dataset.campo = campo;
+    input.autocapitalize = 'words';
+    input.autocomplete = 'off';
+    input.enterKeyHint = 'next';
+    input.addEventListener('change', async () => {
+      const valore = input.value.trim();
+      const { error } = await dati.modificaCampanello(b.id, campo, valore);
+      if (error) { messaggio(testoErrore(error)); input.value = b[campo] ?? ''; return; }
+      b[campo] = valore || null;
+    });
+    return input;
+  };
+  const cognome = voce('cognome', 'Cognome');
+  const nome = voce('nome', 'Nome');
+  cognome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nome.focus(); } });
+  nome.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    nome.closest('.campanello')?.querySelector('.rapida textarea')?.focus();
+  });
+  return crea('div', { className: 'nome-veloce' }, [cognome, nome]);
 }
 
 function ultimoAggiornamento(b) {
@@ -357,6 +427,7 @@ function casellaRapida(b) {
     if (error) { messaggio(testoErrore(error), 4000); return; }   // il testo resta nella casella
     b.ultimo_aggiornamento = { testo: data.testo, data: data.data, autore: data.autore_nome, conta: data.conta_contatto };
     if (data.conta_contatto && (!b.ultimo_contatto || data.data > b.ultimo_contatto)) b.ultimo_contatto = data.data;
+    if (b.nome || b.cognome) corrente.veloci.delete(b.id);
     sostituisciRiga(b);
     if (!conta) { messaggio('Salvato, data non aggiornata'); return; }
     const p = profilo();
@@ -440,12 +511,11 @@ async function aggiungiCampanello() {
   if (error) { messaggio(testoErrore(error)); return; }
   const b = { ...data, layer: [], ultimo_aggiornamento: null };
   corrente.campanelli.push(b);
-  corrente.aperti.add(b.id);
   const fondo = scheda().querySelector('.riga-pulsanti.fondo');
   fondo.before(rigaCampanello(b));
   aggiornaTestata();
   azioni.ricarica();
-  const cognome = scheda().querySelector(`.campanello[data-id="${b.id}"] [data-campo="cognome"]`);
+  const cognome = scheda().querySelector(`.campanello[data-id="${b.id}"] .nome-veloce [data-campo="cognome"]`);
   if (cognome) { cognome.scrollIntoView({ block: 'center' }); cognome.focus(); }
 }
 

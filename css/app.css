@@ -432,3 +432,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 /* proposta del catasto all'apertura di un citofono senza F.C.T., F.C.F. e P */
 .proposta-catasto { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--acc); font-size: 14px; }
+
+/* Fase 4: inserimento più diretto e pulsanti della riga del campanello più piccoli.
+   Le caselle restano a 16px di testo: sotto, l'iPhone ingrandisce la pagina quando si tocca la casella. */
+.indirizzo-veloce { margin-bottom: 4px; }
+.nome-veloce { flex: 1 1 200px; display: flex; gap: 6px; min-width: 0; }
+.nome-veloce input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 6px 9px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.nome-veloce input:focus { outline: 2px solid var(--acc); border-color: var(--acc); }
+.campanello .pulsante.piccolo, .rapida .pulsante { min-height: 36px; padding: 4px 10px; font-size: 13px; border-radius: 9px; }
+.rapida .pulsante { min-width: 60px; }
+.rapida textarea { min-height: 38px; padding: 7px 9px; }

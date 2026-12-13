@@ -10,7 +10,7 @@ import { controllaChiamata } from './scheda-citofono.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.4.0';
+export const VERSIONE = '0.4.1';
 
 // Mostra se c'è connessione a internet.
 const statoRete = document.getElementById('stato-rete');
