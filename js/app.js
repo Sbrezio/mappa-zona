@@ -10,10 +10,12 @@ import { controllaChiamata } from './scheda-citofono.js';
 import { attivaSottozone, ricaricaSottozone } from './sottozone-mappa.js';
 import { attivaMioAccount } from './mio-account.js';
 import { impostaExColleghi } from './aiuti.js';
+import { attivaMicrozone } from './microzone-mappa.js';
+import { attivaZone } from './pannello-zone.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.6.0';
+export const VERSIONE = '0.7.0';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.
@@ -52,9 +54,13 @@ avviaAccesso(async (profilo) => {
   ricaricaSottozone();
   db.rpc('ex_colleghi').then(({ data: nomi }) => impostaExColleghi(nomi));
 
+  // Micro zone (sotto i citofoni) e pannello "Zone"
+  attivaMicrozone();
+  attivaZone(profilo);
+
   // Citofoni e campanelli
   attivaCitofoni();
-  await ricaricaCitofoni();
+  await ricaricaCitofoni();   // rilegge anche le micro zone
   controllaChiamata();
   // Tornando all'app (dopo una telefonata, telefono sbloccato) si rileggono i dati e,
   // se si era appena chiamato qualcuno, si chiede se aggiornare la data del contatto.

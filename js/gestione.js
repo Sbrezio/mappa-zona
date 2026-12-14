@@ -9,6 +9,7 @@ import { modoCorrente } from './modo-mappa.js';
 import { chiudiScheda } from './scheda-citofono.js';
 import { disegnaUtenti } from './gestione-utenti.js';
 import { disegnaSottozone } from './gestione-sottozone.js';
+import { chiudiZone } from './pannello-zone.js';
 
 let pannello = null;
 let sezione = 'utenti';
@@ -60,6 +61,7 @@ export function testataSemplice(titolo, sotto) {
 export function apriGestione(quale = sezione) {
   prepara();
   chiudiScheda();
+  chiudiZone();
   sezione = quale;
   pannello.hidden = false;
   pannello.scrollTop = 0;

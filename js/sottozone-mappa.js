@@ -75,6 +75,10 @@ export async function ricaricaSottozone() {
 export function sottozoneLette() {
   return elenco;
 }
+// Confine di una sottozona (nella proiezione della mappa), per le micro zone
+export function geometriaSottozona(id) {
+  return strato?.getSource().getFeatureById(id)?.getGeometry() || null;
+}
 export function sottozoneVisibili() {
   return strato ? strato.getVisible() : true;
 }

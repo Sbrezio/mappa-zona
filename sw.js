@@ -3,7 +3,7 @@
 // Strategia: prima la rete (per avere sempre l'ultima versione), copia locale se manca la rete.
 // I dati del database e le immagini delle mappe NON passano da qui: questa copia riguarda solo i file dell'app.
 
-const VERSIONE = '0.6.0';
+const VERSIONE = '0.7.0';
 const NOME_CACHE = `mappa-zona-${VERSIONE}`;
 
 const FILE_APP = [
@@ -34,6 +34,9 @@ const FILE_APP = [
   'js/gestione-sottozone.js',
   'js/taglio-comune.js',
   'js/mio-account.js',
+  'js/microzone.js',
+  'js/microzone-mappa.js',
+  'js/pannello-zone.js',
   'vendor/ol-10.11.0/ol.js',
   'vendor/ol-10.11.0/ol.css',
   'vendor/proj4-2.23.0/proj4.js',

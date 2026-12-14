@@ -165,13 +165,22 @@ export function scegliCitofono(testo, scelto, annullato = () => {}) {
   mostraSuggerimento(testo, [['Annulla', () => { terminaModo(); annullato(); }]]);
 }
 
+// Azioni da fare ogni volta che i citofoni sono stati riletti
+const dopoLettura = [];
+export function dopoOgniLettura(azione) {
+  dopoLettura.push(azione);
+}
+
 // Rilegge citofoni e puntini dal database (dopo l'accesso, dopo una modifica, al ritorno nell'app)
 export async function ricaricaCitofoni() {
   ultimaLettura = Date.now();
   const [{ data, error }] = await Promise.all([dati.caricaCitofoni(), ricaricaPunti()]);
   if (error) { messaggio('Non riesco a leggere i citofoni dal database', 5000); return; }
   elenco = data;
-  if (modoCorrente() === 'sposta') return;   // non si ridisegna mentre si trascina
+  // le micro zone dipendono dai citofoni (un citofono nuovo prende la micro zona del più vicino):
+  // si rileggono insieme, e chi aspetta questa funzione trova anche le micro zone aggiornate
+  const altre = Promise.all(dopoLettura.map((azione) => azione()));
+  if (modoCorrente() === 'sposta') { await altre; return; }   // non si ridisegna mentre si trascina
   const proiezione = laMappa().getView().getProjection();
   sorgente.clear();
   sorgente.addFeatures(data.map((c) => {
@@ -182,6 +191,7 @@ export async function ricaricaCitofoni() {
     f.setId(c.id);
     return f;
   }));
+  await altre;
 }
 
 // Se l'elemento aperto è coperto dalla scheda, la mappa si sposta per mostrarlo
