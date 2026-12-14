@@ -7,10 +7,13 @@ import { avviaAccesso, esci } from './accesso.js';
 import { db } from './database.js';
 import { attivaCitofoni, ricaricaCitofoni, ricaricaSeVecchi } from './citofoni-mappa.js';
 import { controllaChiamata } from './scheda-citofono.js';
+import { attivaSottozone, ricaricaSottozone } from './sottozone-mappa.js';
+import { attivaMioAccount } from './mio-account.js';
+import { impostaExColleghi } from './aiuti.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.5.4';
+export const VERSIONE = '0.6.0';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.
@@ -37,10 +40,17 @@ avviaAccesso(async (profilo) => {
   const utente = document.getElementById('utente-corrente');
   utente.textContent = profilo.ruolo === 'host' ? `${profilo.nome_visualizzato} (host)` : profilo.nome_visualizzato;
   document.getElementById('pulsante-esci').hidden = false;
+  // menu del proprio account (cambio password) e, per l'host, la Gestione di utenti e sottozone
+  attivaMioAccount(profilo);
 
   const { data, error } = await db.rpc('confini_comuni');
   if (error) mostraAvviso('Non riesco a leggere i confini dei comuni dal database', 6000);
   else caricaConfini(data);
+
+  // Sottozone (contorni colorati) e nomi dei colleghi eliminati per lo storico
+  attivaSottozone();
+  ricaricaSottozone();
+  db.rpc('ex_colleghi').then(({ data: nomi }) => impostaExColleghi(nomi));
 
   // Citofoni e campanelli
   attivaCitofoni();
@@ -52,6 +62,7 @@ avviaAccesso(async (profilo) => {
     if (document.visibilityState !== 'visible') return;
     controllaChiamata();
     ricaricaSeVecchi();
+    ricaricaSottozone();
   });
 });
 

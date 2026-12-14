@@ -4,7 +4,7 @@
 // con "Salva" e la spunta "Non aggiornare la data". "Scheda" apre i dettagli del campanello.
 // Tutto costruito con elementi DOM: i testi degli utenti non vengono mai interpretati come HTML.
 
-import { crea, formattaData, nomePersona, messaggio, chiediConferma, testoErrore } from './aiuti.js';
+import { crea, formattaData, nomePersona, messaggio, chiediConferma, testoErrore, nomeAutore } from './aiuti.js';
 import { TIPI, ELENCO_TIPI, testoScuro } from './tipi.js';
 import * as dati from './citofoni.js';
 import { classificaCampanello, salvaAggiornamentoPunto } from './punti.js';
@@ -552,7 +552,7 @@ async function caricaStorico(idCampanello, lista) {
   lista.replaceChildren(...data.map((a) => crea('li', {}, [
     crea('span', { className: 'data', textContent: formattaData(a.data) }),
     crea('span', { textContent: a.testo }),
-    crea('span', { className: 'autore', textContent: ` · ${a.autore_nome ?? 'utente eliminato'}` }),
+    crea('span', { className: 'autore', textContent: ` · ${nomeAutore(a.autore_nome)}` }),
     a.conta_contatto ? null : crea('span', { className: 'non-contato', textContent: ' (data non aggiornata)' }),
   ])));
 }

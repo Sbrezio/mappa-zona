@@ -6,7 +6,7 @@
 // e il pannello "Aggiungi" del pulsante "+".
 // Tutto costruito con elementi DOM: i testi degli utenti non vengono mai interpretati come HTML.
 
-import { crea, formattaData, nomePersona, messaggio, chiediConferma, testoErrore, oggi } from './aiuti.js';
+import { crea, formattaData, nomePersona, messaggio, chiediConferma, testoErrore, oggi, nomeAutore } from './aiuti.js';
 import { TIPI, ELENCO_TIPI, CAMPI, SCELTE, testoScuro, etichettaCampo } from './tipi.js';
 import * as dati from './punti.js';
 import * as datiCitofoni from './citofoni.js';
@@ -302,7 +302,7 @@ function listaStorico(storico) {
   return crea('ul', { className: 'storico' }, storico.map((a) => crea('li', {}, [
     crea('span', { className: 'data', textContent: formattaData(a.data) }),
     crea('span', { textContent: a.testo }),
-    crea('span', { className: 'autore', textContent: ` · ${a.autore ?? 'utente eliminato'}` }),
+    crea('span', { className: 'autore', textContent: ` · ${nomeAutore(a.autore)}` }),
     a.conta ? null : crea('span', { className: 'non-contato', textContent: ' (data non aggiornata)' }),
   ])));
 }

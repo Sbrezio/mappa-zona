@@ -536,3 +536,59 @@ button.etichetta { border: 0; font-family: inherit; line-height: 1.5; cursor: po
 @media (min-width: 900px) {
   .area-mappa:has(.scheda:not([hidden])) .menu-tre { right: 454px; }
 }
+
+/* ---------- Fase 6: utenti, sottozone, taglio dei comuni ---------- */
+
+/* nome nella barra: è un pulsante che apre il menu del proprio account */
+button.utente { border: 0; background: none; padding: 6px 4px; min-height: 44px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; }
+@media (max-width: 600px) { .pulsante-gestione { display: none; } }
+
+.menu-account {
+  position: fixed;
+  z-index: 60;
+  width: min(320px, calc(100vw - 16px));
+  padding: 10px 12px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.menu-account .menu-nome { margin: 0 0 8px; }
+.menu-account .menu-pulsanti { display: grid; gap: 8px; }
+
+/* pannello Gestione: come la scheda del citofono, con due sezioni */
+.schede-gestione { display: flex; gap: 6px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); }
+.scheda-tab {
+  min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 10px 10px 0 0; background: var(--soft); font-weight: 600; cursor: pointer;
+}
+.scheda-tab.attiva { background: var(--bg); color: var(--acc); box-shadow: inset 0 3px 0 var(--acc); }
+.gestione .blocco { padding: 8px 12px 10px; }
+.gestione .campo { margin: 8px 0; }
+.gestione .campo input[type="text"], .gestione .campo input[type="password"], .scelta, .riga-sottozona input {
+  min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; width: 100%;
+}
+.nuovo-collega summary, .gestione details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.modulo-gestione { display: grid; gap: 4px; }
+.modulo-gestione > .pulsante { justify-self: start; }
+.utente-testa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.stato-utente { margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 20px; background: var(--soft); }
+.stato-utente.attivo { background: var(--acc); color: var(--accInk); }
+.stato-utente.sospeso { background: var(--warn); color: #fff; }
+.stato-utente.host { background: var(--ink); color: var(--bg); }
+.riga-info { margin: 4px 0; font-size: 14px; }
+.elenco-semplice { margin: 6px 0; padding-left: 20px; font-size: 14px; }
+.riga-sottozona { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; align-items: center; margin: 6px 0; }
+@media (max-width: 480px) { .riga-sottozona { grid-template-columns: auto 1fr; } .riga-sottozona select { grid-column: 2; } }
+
+/* taglio di un comune */
+.area-mappa.taglio-attivo .pulsante-aggiungi, .area-mappa.taglio-attivo .scelta-aggiungi { display: none; }
+.istruzioni { background: var(--soft); border-radius: 10px; padding: 4px 12px; margin: 8px 0; }
+.istruzioni p { margin: 8px 0; }
+.elenco-linee, .elenco-pezzi { list-style: none; margin: 8px 0; padding: 0; }
+.elenco-linee li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.elenco-linee li span { margin-right: auto; }
+.elenco-pezzi li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.gruppo-titolo { font-size: 12px; font-weight: 700; color: var(--mute); margin: 14px 0 2px; text-transform: uppercase; letter-spacing: .03em; }
+.avviso-taglio { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 8px 10px; border-radius: 10px; border: 2px solid #d62839; }
+.avviso-taglio strong { flex-basis: 100%; }

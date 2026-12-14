@@ -7,6 +7,7 @@ import { impostaSfondo, impostaStrato, leggiScelteCorrenti, laMappa } from './ma
 import { citofoniVisibili, mostraCitofoni, numeroCitofoni } from './citofoni-mappa.js';
 import { conteggi, tipoVisibile, mostraTipi } from './punti-mappa.js';
 import { TIPI, ELENCO_TIPI } from './tipi.js';
+import { sottozoneVisibili, mostraSottozone, sottozoneLette } from './sottozone-mappa.js';
 
 const STRATI = [
   { id: 'catasto', nome: 'Catasto', nota: 'si vede ingrandendo' },
@@ -43,6 +44,10 @@ function costruisci(pannello) {
     input.addEventListener('change', () => impostaStrato(s.id, input.checked));
     pannello.append(riga(input, s.nome, s.nota));
   }
+  // Sottozone (contorni colorati con il nome del collega)
+  const sottozone = crea('input', { type: 'checkbox', checked: sottozoneVisibili() });
+  sottozone.addEventListener('change', () => mostraSottozone(sottozone.checked));
+  pannello.append(riga(sottozone, 'Sottozone', String(sottozoneLette().length)));
 
   // Dati: citofoni e gli 11 tipi di layer, con il numero e il pulsante "Solo"
   pannello.append(crea('div', { className: 'gruppo', textContent: 'Dati' }));

@@ -217,6 +217,11 @@ export function ricaricaSeVecchi() {
   if (Date.now() - ultimaLettura > 30000) ricaricaCitofoni();
 }
 
+// Citofoni letti (id, lon, lat, via, civico...): servono al controllo della linea di taglio
+export function elencoCitofoni() {
+  return elenco;
+}
+
 export function numeroCitofoni() {
   return elenco.length;
 }

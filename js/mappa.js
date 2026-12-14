@@ -82,6 +82,11 @@ export function laMappa() {
   return mappa;
 }
 
+// Confine di un comune (geometria nella proiezione della mappa), letto dai confini già caricati
+export function geometriaComune(idComune) {
+  return confini?.getSource().getFeatureById(idComune)?.getGeometry() || null;
+}
+
 export function leggiScelteCorrenti() {
   return { ...scelte };
 }

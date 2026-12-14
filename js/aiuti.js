@@ -66,3 +66,14 @@ export function testoErrore(errore) {
   if (m.includes('foreign key') || errore?.code === '23503') return 'Non eliminato: ci sono dati collegati. Ricarica la pagina e riprova.';
   return 'Non salvato: il database non ha risposto. Riprova.';
 }
+
+// Nomi dei colleghi eliminati: accanto ai loro aggiornamenti si scrive "ex collega".
+// L'elenco arriva dal database dopo l'accesso (funzione ex_colleghi).
+let exColleghi = new Set();
+export function impostaExColleghi(nomi) {
+  exColleghi = new Set(nomi || []);
+}
+export function nomeAutore(nome) {
+  if (!nome) return 'utente eliminato';
+  return exColleghi.has(nome) ? `${nome}, ex collega` : nome;
+}
