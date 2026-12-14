@@ -5,12 +5,15 @@
 // Tutto costruito con elementi DOM: i testi degli utenti non vengono mai interpretati come HTML.
 
 import { crea, formattaData, nomePersona, messaggio, chiediConferma, testoErrore } from './aiuti.js';
-import { TIPI, testoScuro } from './tipi.js';
+import { TIPI, ELENCO_TIPI, testoScuro } from './tipi.js';
 import * as dati from './citofoni.js';
+import { classificaCampanello, salvaAggiornamentoPunto } from './punti.js';
+import { apriPunto, lasciaPunto, pulsanteLayer, campiIniziali } from './scheda-punto.js';
 import { profilo } from './accesso.js';
+import { mostraMenu, nascondiMenu } from './menu-mappa.js';
 
 const STATI = ['residente', 'villeggiante', 'in affitto', 'non abitato'];
-const CHIAVE_CHIAMATA = 'mappa-zona:chiamata';
+export const CHIAVE_CHIAMATA = 'mappa-zona:chiamata';
 const CHIAMATA_VALIDA_MS = 60 * 60 * 1000;   // la domanda dopo la telefonata vale per un'ora
 
 let azioni = { ricarica: () => {}, sposta: () => {}, vie: () => [], evidenzia: () => {} };
@@ -34,6 +37,7 @@ export async function apriCitofono(id, { nuovo = false, mantieniScorrimento = fa
   const el = scheda();
   const scorrimento = el.scrollTop;
   if (!corrente || corrente.citofono.id !== id) {
+    lasciaPunto();   // se era aperta la scheda di un layer, ora non lo è più
     el.replaceChildren(crea('div', { className: 'scheda-carico', textContent: 'Carico…' }));
     el.hidden = false;
   }
@@ -49,6 +53,7 @@ export async function apriCitofono(id, { nuovo = false, mantieniScorrimento = fa
   corrente = { citofono: data.citofono, campanelli: data.campanelli, aperti, nuovo, veloci };
   disegna();
   azioni.evidenzia(id);
+  menuCitofono();
   if (mantieniScorrimento) el.scrollTop = scorrimento;
   // Se F.C.T., F.C.F. e P sono vuoti, si chiede la proposta al catasto (una domanda per citofono aperto)
   if (nuovo || primaApertura) cercaCatasto(true);
@@ -57,6 +62,7 @@ export async function apriCitofono(id, { nuovo = false, mantieniScorrimento = fa
 
 export function chiudiScheda() {
   corrente = null;
+  lasciaPunto();
   scheda().hidden = true;
   scheda().replaceChildren();
   azioni.evidenzia(null);
@@ -220,27 +226,35 @@ function schedaCondominio(c, modificabile) {
   blocco.append(crea('div', { className: 'riga-catasto' }, [proponi, crea('span', { className: 'esito-catasto' })]));
   if (!modificabile) proponi.hidden = true;
 
-  if (modificabile) {
-    const sposta = crea('button', { type: 'button', className: 'pulsante piccolo', textContent: 'Sposta citofono' });
-    sposta.addEventListener('click', () => { const id = c.id; chiudiScheda(); azioni.sposta(id); });
-    const elimina = crea('button', { type: 'button', className: 'pulsante piccolo pericolo', textContent: 'Elimina citofono' });
-    elimina.addEventListener('click', async () => {
+  const creato = c.created_by_nome ? `Inserito da ${c.created_by_nome} il ${formattaData(c.created_at?.slice(0, 10))}` : '';
+  if (creato) blocco.append(crea('p', { className: 'nota', textContent: creato }));
+  // si chiude anche dal titolo, ma in fondo serve un pulsante ben visibile
+  const chiudiBlocco = crea('button', { type: 'button', className: 'pulsante', textContent: 'Chiudi scheda condominio' });
+  chiudiBlocco.addEventListener('click', () => { blocco.open = false; blocco.scrollIntoView({ block: 'nearest' }); });
+  blocco.append(crea('div', { className: 'riga-pulsanti' }, [chiudiBlocco]));
+  return blocco;
+}
+
+// Tre puntini accanto al citofono sulla mappa: Sposta ed Elimina (solo se la zona si può modificare)
+function menuCitofono() {
+  const c = corrente.citofono;
+  if (!c.modificabile) { nascondiMenu(); return; }
+  mostraMenu([
+    { testo: 'Sposta citofono', azione: () => { const id = c.id; chiudiScheda(); azioni.sposta(id); } },
+    { testo: 'Elimina citofono', pericolo: true, azione: async (ancora) => {
       const n = corrente.campanelli.length;
-      const ok = await chiediConferma(elimina.parentElement,
-        `Eliminare il citofono e ${n === 1 ? 'il suo campanello' : `i suoi ${n} campanelli`}, con tutto lo storico? I contatti già fatti restano nel conteggio.`);
+      const layer = corrente.campanelli.reduce((somma, b) => somma + (b.punti || []).length, 0);
+      const ok = await chiediConferma(ancora,
+        `Eliminare il citofono e ${n === 1 ? 'il suo campanello' : `i suoi ${n} campanelli`}, con tutto lo storico? I contatti già fatti restano nel conteggio.`
+        + (layer ? ` ${layer === 1 ? 'Il layer collegato resta' : `I ${layer} layer collegati restano`} come puntini singoli, con i loro dati e lo storico.` : ''));
       if (!ok) return;
       const { data, error } = await dati.eliminaCitofono(c.id);
       if (error || !data?.length) { messaggio(error ? testoErrore(error) : 'Non eliminato: non hai il permesso.'); return; }
       chiudiScheda();
       azioni.ricarica();
       messaggio('Citofono eliminato');
-    });
-    blocco.append(crea('div', { className: 'riga-pulsanti' }, [sposta, elimina]));
-  }
-
-  const creato = c.created_by_nome ? `Inserito da ${c.created_by_nome} il ${formattaData(c.created_at?.slice(0, 10))}` : '';
-  if (creato) blocco.append(crea('p', { className: 'nota', textContent: creato }));
-  return blocco;
+    } },
+  ]);
 }
 
 // Risposte del catasto già avute in questa sessione: riaprendo lo stesso citofono non si richiede
@@ -333,17 +347,22 @@ function testaCampanello(b) {
     if (corrente.aperti.has(b.id)) corrente.aperti.delete(b.id); else corrente.aperti.add(b.id);
     sostituisciRiga(b);
   });
-  const telefoni = [b.telefono, b.telefono2].filter(Boolean).map((t) => linkTelefono(t, b));
-  const etichette = (b.layer || []).filter((t) => TIPI[t]).map((t) => crea('span', {
-    className: 'etichetta',
-    style: `background:${TIPI[t].colore};color:${testoScuro(TIPI[t].colore) ? '#111' : '#fff'}`,
-    textContent: TIPI[t].nome,
-  }));
+  // etichette dei layer collegati: toccandole si apre il layer
+  const etichette = (b.punti || []).filter((l) => TIPI[l.tipo]).map((l) => {
+    const e = crea('button', {
+      type: 'button',
+      className: 'etichetta',
+      style: `background:${TIPI[l.tipo].colore};color:${testoScuro(TIPI[l.tipo].colore) ? '#111' : '#fff'}`,
+      textContent: TIPI[l.tipo].breve,
+      title: `Apri ${TIPI[l.tipo].nome.toLowerCase()}`,
+    });
+    e.addEventListener('click', () => apriPunto(l.id));
+    return e;
+  });
   // campanello senza nome: cognome e nome si scrivono qui (se la Scheda è aperta, si usano i campi della Scheda)
   const veloce = corrente.veloci.has(b.id) && !aperto;
   return crea('div', { className: 'campanello-testa' }, [
     veloce ? nomeVeloce(b) : crea('b', { textContent: nomePersona(b) }),
-    ...telefoni,
     etichette.length ? crea('span', { className: 'etichette' }, etichette) : null,
     pulsante,
   ]);
@@ -460,7 +479,11 @@ function dettaglioCampanello(b) {
   const listaStorico = crea('ul', { className: 'storico' }, [crea('li', { className: 'nota', textContent: 'Carico lo storico…' })]);
   caricaStorico(b.id, listaStorico);
 
+  // Il numero non sta più nella riga (occupava spazio): si chiama da qui
+  const telefoni = [b.telefono, b.telefono2].filter(Boolean);
   const dettaglio = crea('div', { className: 'dettaglio' }, [
+    telefoni.length ? crea('div', { className: 'riga-pulsanti' }, [
+      crea('span', { textContent: 'Chiama' }), ...telefoni.map((t) => linkTelefono(t, b))]) : null,
     crea('div', { className: 'griglia2' }, [
       casella('Nome', b.nome, opz('nome')),
       casella('Cognome', b.cognome, opz('cognome')),
@@ -470,15 +493,28 @@ function dettaglioCampanello(b) {
       sceltaStato(b.stato, modificabile, salva),
     ]),
     casella('Comproprietari', b.comproprietari, opz('comproprietari')),
-    crea('div', { className: 'titoletto', textContent: 'Storico' }),
-    listaStorico,
   ]);
+
+  // Layer collegati e classificazione (crea un layer collegato, con i dati del campanello)
+  const punti = b.punti || [];
+  dettaglio.append(crea('div', { className: 'titoletto', textContent: 'Layer collegati' }));
+  dettaglio.append(punti.length
+    ? crea('div', { className: 'scelta-layer' }, punti.map((l) => pulsanteLayer(l.tipo, `Apri ${TIPI[l.tipo].nome.toLowerCase()}`, () => apriPunto(l.id))))
+    : crea('p', { className: 'nota', textContent: 'Nessuno' }));
+  if (modificabile) {
+    const liberi = ELENCO_TIPI.filter((t) => !punti.some((l) => l.tipo === t));
+    dettaglio.append(crea('div', { className: 'titoletto', textContent: 'Classifica il campanello' }));
+    dettaglio.append(crea('div', { className: 'scelta-layer' }, liberi.map((t) => pulsanteLayer(t, `+ ${TIPI[t].nome}`, () => classifica(b, t)))));
+  }
+  dettaglio.append(crea('div', { className: 'titoletto', textContent: 'Storico' }), listaStorico);
 
   if (modificabile) {
     const elimina = crea('button', { type: 'button', className: 'pulsante piccolo pericolo', textContent: 'Elimina campanello' });
     elimina.addEventListener('click', async () => {
+      const n = (b.punti || []).length;
       const ok = await chiediConferma(elimina.parentElement,
-        `Eliminare il campanello di ${nomePersona(b)} con il suo storico? I contatti già fatti restano nel conteggio.`);
+        `Eliminare il campanello di ${nomePersona(b)} con il suo storico? I contatti già fatti restano nel conteggio.`
+        + (n ? ` ${n === 1 ? 'Il layer collegato resta' : `I ${n} layer collegati restano`} come puntini singoli, con i loro dati e lo storico.` : ''));
       if (!ok) return;
       const { data, error } = await dati.eliminaCampanello(b.id);
       if (error || !data?.length) { messaggio(error ? testoErrore(error) : 'Non eliminato: non hai il permesso.'); return; }
@@ -491,6 +527,22 @@ function dettaglioCampanello(b) {
     dettaglio.append(crea('div', { className: 'riga-pulsanti' }, [elimina]));
   }
   return dettaglio;
+}
+
+// Classifica il campanello: nuovo layer collegato. Nome, cognome, cellulare, via e civico
+// sono quelli del campanello e del citofono (in comune), quindi già compilati.
+async function classifica(b, tipo) {
+  const c = corrente.citofono;
+  const { data, error } = await classificaCampanello(c.id, b.id, tipo, campiIniziali(tipo));
+  if (error) {
+    messaggio(error.code === '23505' ? `Il campanello ha già: ${TIPI[tipo].nome}` : testoErrore(error), 4000);
+    return;
+  }
+  b.punti = [...(b.punti || []), { id: data.id, tipo }].sort((x, y) => ELENCO_TIPI.indexOf(x.tipo) - ELENCO_TIPI.indexOf(y.tipo));
+  b.layer = b.punti.map((l) => l.tipo);
+  sostituisciRiga(b);
+  azioni.ricarica();
+  messaggio(`${TIPI[tipo].nome}: collegato al campanello`);
 }
 
 async function caricaStorico(idCampanello, lista) {
@@ -540,10 +592,18 @@ export function controllaChiamata() {
   no.addEventListener('click', () => box.remove());
   si.addEventListener('click', async () => {
     si.disabled = true;
-    const { error } = await dati.salvaAggiornamento(chiamata.campanello, 'Telefonata', true);
+    // chiamata da un puntino singolo: l'aggiornamento va sul puntino; altrimenti sul campanello
+    const { error } = chiamata.campanello
+      ? await dati.salvaAggiornamento(chiamata.campanello, 'Telefonata', true)
+      : await salvaAggiornamentoPunto(chiamata.punto, 'Telefonata', true);
     if (error) { si.disabled = false; messaggio(testoErrore(error)); return; }
     box.remove();
     messaggio('Data aggiornata: scrivi pure cosa vi siete detti');
+    if (chiamata.punto) {
+      await apriPunto(chiamata.punto, { mantieniScorrimento: true });
+      scheda().querySelector('.rapida textarea')?.scrollIntoView({ block: 'center' });
+      return;
+    }
     await apriCitofono(chiamata.citofono, { mantieniScorrimento: true });
     const casellaTesto = scheda().querySelector(`.campanello[data-id="${chiamata.campanello}"] .rapida textarea`);
     casellaTesto?.scrollIntoView({ block: 'center' });

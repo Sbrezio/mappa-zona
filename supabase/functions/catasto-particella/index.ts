@@ -5,11 +5,13 @@
 // Solo per utenti dell'app attivi (stessa verifica delle regole del database).
 // Nessuna chiave segreta: usa solo il lasciapassare dell'utente che chiama.
 
-const ORIGINI_AMMESSE = [
-  'https://sbrezio.github.io',
-  'http://localhost:8123',
-  'http://127.0.0.1:8123',
-];
+const ORIGINI_AMMESSE = ['https://sbrezio.github.io'];
+// server di prova sul computer, su qualsiasi porta (es. http://localhost:8124)
+const PROVA_LOCALE = /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/;
+
+function ammessa(origine: string): boolean {
+  return ORIGINI_AMMESSE.includes(origine) || PROVA_LOCALE.test(origine);
+}
 
 const SERVIZIO_CATASTO = 'https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php';
 
@@ -19,7 +21,7 @@ const FORMATO_CODICE = /^([A-Z]\d{3})(.)([0-9A-Z]{4})([0-9A-Z])([0-9A-Z])\.(.+)$
 
 function intestazioni(origine: string): Record<string, string> {
   return {
-    'Access-Control-Allow-Origin': ORIGINI_AMMESSE.includes(origine) ? origine : ORIGINI_AMMESSE[0],
+    'Access-Control-Allow-Origin': ammessa(origine) ? origine : ORIGINI_AMMESSE[0],
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',

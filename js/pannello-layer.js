@@ -1,10 +1,12 @@
 // Pannello "Layer": scelta dello sfondo e strati da accendere o spegnere.
-// Resta aperto mentre si guarda la mappa; si chiude con "Chiudi" o con lo stesso pulsante.
+// Si chiude con "Chiudi", con lo stesso pulsante o toccando la mappa.
 // Costruito con elementi DOM (niente HTML in stringhe).
 
 import { SFONDI } from './strati.js';
-import { impostaSfondo, impostaStrato, leggiScelteCorrenti } from './mappa.js';
+import { impostaSfondo, impostaStrato, leggiScelteCorrenti, laMappa } from './mappa.js';
 import { citofoniVisibili, mostraCitofoni, numeroCitofoni } from './citofoni-mappa.js';
+import { conteggi, tipoVisibile, mostraTipi } from './punti-mappa.js';
+import { TIPI, ELENCO_TIPI } from './tipi.js';
 
 const STRATI = [
   { id: 'catasto', nome: 'Catasto', nota: 'si vede ingrandendo' },
@@ -42,16 +44,45 @@ function costruisci(pannello) {
     pannello.append(riga(input, s.nome, s.nota));
   }
 
+  // Dati: citofoni e gli 11 tipi di layer, con il numero e il pulsante "Solo"
   pannello.append(crea('div', { className: 'gruppo', textContent: 'Dati' }));
+  const n = conteggi();
+  const visibili = () => ELENCO_TIPI.filter((t) => tipoVisibile(t));
+  const solo = (chi) => {
+    mostraCitofoni(chi === 'citofoni');
+    mostraTipi(chi === 'citofoni' ? [] : [chi]);
+    costruisci(pannello);
+  };
+  const rigaDati = (input, pallino, testo, numero, chi) => {
+    const r = riga(input, testo, String(numero));
+    r.querySelector('span').before(pallino);
+    const b = crea('button', { type: 'button', className: 'pulsante-solo', textContent: 'Solo' });
+    b.addEventListener('click', () => solo(chi));
+    return crea('div', { className: 'riga-dati' }, [r, b]);
+  };
+
   const citofoni = crea('input', { type: 'checkbox', checked: citofoniVisibili() });
   citofoni.addEventListener('change', () => mostraCitofoni(citofoni.checked));
-  const rigaCitofoni = riga(citofoni, 'Citofoni', String(numeroCitofoni()));
-  rigaCitofoni.querySelector('span').before(crea('span', { className: 'pallino-citofono' }));
-  pannello.append(rigaCitofoni);
+  pannello.append(rigaDati(citofoni, crea('span', { className: 'pallino-citofono' }), 'Citofoni', numeroCitofoni(), 'citofoni'));
+
+  for (const t of ELENCO_TIPI) {
+    const input = crea('input', { type: 'checkbox', checked: tipoVisibile(t) });
+    input.addEventListener('change', () => {
+      const v = visibili().filter((x) => x !== t);
+      if (input.checked) v.push(t);
+      mostraTipi(v);
+    });
+    const pallino = crea('span', { className: 'pallino' });
+    pallino.style.background = TIPI[t].colore;
+    pannello.append(rigaDati(input, pallino, TIPI[t].plurale, n[t], t));
+  }
+
+  const tutti = crea('button', { className: 'pulsante', type: 'button', textContent: 'Mostra tutti' });
+  tutti.addEventListener('click', () => { mostraCitofoni(true); mostraTipi(ELENCO_TIPI); costruisci(pannello); });
 
   const chiudi = crea('button', { className: 'pulsante', type: 'button', textContent: 'Chiudi' });
   chiudi.addEventListener('click', () => apri(false));
-  pannello.append(chiudi);
+  pannello.append(crea('div', { className: 'riga-pulsanti' }, [tutti, chiudi]));
 }
 
 let pannello;
@@ -67,4 +98,6 @@ export function attivaPannelloLayer() {
   pannello = document.getElementById('pannello-layer');
   pulsante = document.getElementById('pulsante-layer');
   pulsante.addEventListener('click', () => apri(pannello.hidden));
+  // un tocco sulla mappa chiude il pannello (anche se tocca un citofono o un puntino)
+  laMappa().on('click', () => { if (!pannello.hidden) apri(false); });
 }

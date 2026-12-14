@@ -1,10 +1,15 @@
 // Citofoni sulla mappa: puntini bianchi (con il numero dei campanelli quando si ingrandisce),
-// tocco per aprire la scheda, pulsante "+" per aggiungerne uno, spostamento.
+// tocco per aprire la scheda, pulsante "+" per aggiungere un citofono o un puntino, spostamento.
+// Qui arrivano tutti i tocchi sulla mappa: prima i puntini dei layer, poi i citofoni.
 
 import { laMappa } from './mappa.js';
 import { crea, messaggio, testoErrore } from './aiuti.js';
 import * as dati from './citofoni.js';
-import { apriCitofono, chiudiScheda, impostaAzioni, idAperto } from './scheda-citofono.js';
+import { apriCitofono, chiudiScheda, impostaAzioni } from './scheda-citofono.js';
+import { iniziaModo, terminaModo, modoCorrente, datiModo, mostraSuggerimento, spostaElemento } from './modo-mappa.js';
+import { attivaPunti, ricaricaPunti, puntoAlPixel, aggiungiPuntoQui, apriDaMappa } from './punti-mappa.js';
+import { apriAggiungi } from './scheda-punto.js';
+import { TIPI } from './tipi.js';
 
 const ol = window.ol;
 const CHIAVE_VISIBILE = 'mappa-zona:citofoni-visibili';
@@ -12,7 +17,6 @@ const CHIAVE_VISIBILE = 'mappa-zona:citofoni-visibili';
 let strato;
 let sorgente;
 let elenco = [];          // ultimi citofoni letti dal database
-let modo = null;          // null | 'aggiungi' | 'sposta'
 let selezionato = null;   // id del citofono con la scheda aperta
 let ultimaLettura = 0;
 
@@ -50,6 +54,7 @@ export function attivaCitofoni() {
   strato = new ol.layer.Vector({ source: sorgente, style: stile, zIndex: 20 });
   strato.setVisible(localStorage.getItem(CHIAVE_VISIBILE) !== 'no');
   mappa.addLayer(strato);
+  attivaPunti();
 
   impostaAzioni({
     ricarica: () => ricaricaCitofoni(),
@@ -59,37 +64,114 @@ export function attivaCitofoni() {
   });
 
   mappa.on('singleclick', (evento) => {
-    if (modo === 'aggiungi') { aggiungiQui(evento.coordinate); return; }
+    const modo = modoCorrente();
+    if (modo === 'aggiungi') {
+      const { tipo } = datiModo();
+      terminaModo();
+      if (tipo === 'citofono') aggiungiQui(evento.coordinate);
+      else aggiungiPuntoQui(tipo, evento.coordinate);
+      return;
+    }
+    if (modo === 'scegli') {
+      const citofono = citofonoAlPixel(evento.pixel);
+      if (!citofono) { messaggio('Tocca un citofono bianco'); return; }
+      const { scelto } = datiModo();
+      terminaModo();
+      scelto(citofono.getId());
+      return;
+    }
     if (modo) return;
-    const elemento = mappa.forEachFeatureAtPixel(evento.pixel, (f) => f, { hitTolerance: 10, layerFilter: (l) => l === strato });
-    if (elemento) apriCitofono(elemento.getId());
+    const p = puntoAlPixel(evento.pixel);
+    if (p) { apriDaMappa(p); return; }
+    const citofono = citofonoAlPixel(evento.pixel);
+    if (citofono) { apriCitofono(citofono.getId()); return; }
+    // tocco sulla mappa vuota: si chiude la scheda aperta, senza toccare la ×
+    chiudiScheda();
   });
   mappa.on('pointermove', (evento) => {
     if (evento.dragging) return;
-    const sopra = !modo && mappa.hasFeatureAtPixel(evento.pixel, { hitTolerance: 10, layerFilter: (l) => l === strato });
+    const modo = modoCorrente();
+    const sopra = (!modo || modo === 'scegli') && (citofonoAlPixel(evento.pixel) || (!modo && puntoAlPixel(evento.pixel)));
     mappa.getTargetElement().style.cursor = modo === 'aggiungi' ? 'crosshair' : sopra ? 'pointer' : '';
   });
 
+  // "+": aggiunge subito il tipo impostato nel pulsante sotto (citofono all'inizio).
+  // Per cambiare tipo si tocca il pulsante sotto, si sceglie, poi si usa il "+".
   const piu = document.getElementById('pulsante-aggiungi');
   piu.hidden = false;
   piu.addEventListener('click', () => {
-    if (modo === 'aggiungi') { terminaModo(); return; }
-    terminaModo();
-    chiudiScheda();
-    modo = 'aggiungi';
-    piu.classList.add('attivo');
-    if (mappa.getView().getResolution() > 2) messaggio('Ingrandisci la mappa per mettere il citofono nel punto giusto', 4000);
-    mostraSuggerimento('Tocca la mappa dove si trova il citofono', [['Annulla', terminaModo]]);
+    if (modoCorrente()) { terminaModo(); return; }
+    avviaAggiunta(tipoAggiunta());
   });
+  const scelta = document.getElementById('scelta-aggiungi');
+  scelta.hidden = false;
+  scelta.addEventListener('click', () => {
+    if (modoCorrente()) terminaModo();
+    apriAggiungi(impostaTipoAggiunta, tipoAggiunta());
+  });
+  disegnaSceltaAggiunta();
 }
 
-// Rilegge i citofoni dal database (dopo l'accesso, dopo una modifica, al ritorno nell'app)
+// ---------- Tipo che aggiunge il "+" (salvato sul dispositivo) ----------
+
+const CHIAVE_TIPO_AGGIUNTA = 'mappa-zona:tipo-aggiunta';
+
+function tipoAggiunta() {
+  const t = localStorage.getItem(CHIAVE_TIPO_AGGIUNTA);
+  return t && TIPI[t] ? t : 'citofono';
+}
+
+function impostaTipoAggiunta(tipo) {
+  localStorage.setItem(CHIAVE_TIPO_AGGIUNTA, tipo);
+  chiudiScheda();
+  disegnaSceltaAggiunta();
+  messaggio(`Il + ora aggiunge: ${tipo === 'citofono' ? 'Citofono' : TIPI[tipo].nome}`);
+}
+
+function disegnaSceltaAggiunta() {
+  const t = tipoAggiunta();
+  const colore = t === 'citofono' ? '#ffffff' : TIPI[t].colore;
+  const nome = t === 'citofono' ? 'Citofono' : TIPI[t].breve;
+  const pallino = crea('span', { className: 'pallino' });
+  pallino.style.background = colore;
+  const el = document.getElementById('scelta-aggiungi');
+  el.replaceChildren(pallino, crea('span', { textContent: nome }));
+  el.style.borderColor = t === 'citofono' ? '' : colore;
+  el.setAttribute('aria-label', `Il + aggiunge: ${t === 'citofono' ? 'Citofono' : TIPI[t].nome}. Tocca per cambiare`);
+  el.title = 'Cambia cosa aggiunge il +';
+}
+
+function citofonoAlPixel(pixel) {
+  if (!strato.getVisible()) return null;
+  return laMappa().forEachFeatureAtPixel(pixel, (f) => f, { hitTolerance: 10, layerFilter: (l) => l === strato }) || null;
+}
+
+// Dopo il "+": il prossimo tocco sulla mappa mette citofono o puntino
+function avviaAggiunta(tipo) {
+  chiudiScheda();
+  const piu = document.getElementById('pulsante-aggiungi');
+  iniziaModo('aggiungi', { tipo }, () => piu.classList.remove('attivo'));
+  piu.classList.add('attivo');
+  if (laMappa().getView().getResolution() > 2) messaggio('Ingrandisci la mappa per metterlo nel punto giusto', 4000);
+  const cosa = tipo === 'citofono' ? 'il citofono' : `il puntino "${TIPI[tipo].nome}"`;
+  mostraSuggerimento(`Tocca la mappa dove mettere ${cosa}`, [['Annulla', terminaModo]]);
+}
+
+// Per collegare un puntino singolo: si tocca un citofono
+export function scegliCitofono(testo, scelto, annullato = () => {}) {
+  chiudiScheda();
+  if (!strato.getVisible()) mostraCitofoni(true);
+  iniziaModo('scegli', { scelto });
+  mostraSuggerimento(testo, [['Annulla', () => { terminaModo(); annullato(); }]]);
+}
+
+// Rilegge citofoni e puntini dal database (dopo l'accesso, dopo una modifica, al ritorno nell'app)
 export async function ricaricaCitofoni() {
   ultimaLettura = Date.now();
-  const { data, error } = await dati.caricaCitofoni();
+  const [{ data, error }] = await Promise.all([dati.caricaCitofoni(), ricaricaPunti()]);
   if (error) { messaggio('Non riesco a leggere i citofoni dal database', 5000); return; }
   elenco = data;
-  if (modo === 'sposta') return;   // non si ridisegna mentre si trascina
+  if (modoCorrente() === 'sposta') return;   // non si ridisegna mentre si trascina
   const proiezione = laMappa().getView().getProjection();
   sorgente.clear();
   sorgente.addFeatures(data.map((c) => {
@@ -102,14 +184,12 @@ export async function ricaricaCitofoni() {
   }));
 }
 
-// Se il citofono aperto è coperto dalla scheda, la mappa si sposta per mostrarlo
+// Se l'elemento aperto è coperto dalla scheda, la mappa si sposta per mostrarlo
 // (sul telefono nella parte alta rimasta libera, sul computer a sinistra della scheda).
-function rendiVisibile(id) {
+export function rendiVisibileCoordinata(coordinata) {
   const mappa = laMappa();
-  const elemento = sorgente.getFeatureById(id);
   const dimensioni = mappa.getSize();
-  if (!elemento || !dimensioni) return;
-  const coordinata = elemento.getGeometry().getCoordinates();
+  if (!coordinata || !dimensioni) return;
   const pixel = mappa.getPixelFromCoordinate(coordinata);
   const [larghezza, altezza] = dimensioni;
   const computer = window.innerWidth >= 900;
@@ -120,11 +200,16 @@ function rendiVisibile(id) {
   const posizione = computer ? [(larghezza - 440) / 2, altezza / 2] : [larghezza / 2, altezza * 0.19];
   const vista = mappa.getView();
   const centro = vista.getCenter();
-  // calcola il centro che porta il citofono nella posizione voluta, poi anima
+  // calcola il centro che porta l'elemento nella posizione voluta, poi anima
   vista.centerOn(coordinata, dimensioni, posizione);
   const nuovoCentro = vista.getCenter();
   vista.setCenter(centro);
   vista.animate({ center: nuovoCentro, duration: 300 });
+}
+
+function rendiVisibile(id) {
+  const elemento = sorgente.getFeatureById(id);
+  if (elemento) rendiVisibileCoordinata(elemento.getGeometry().getCoordinates());
 }
 
 // Al ritorno nell'app si rilegge, ma non più di una volta ogni 30 secondi
@@ -148,7 +233,6 @@ export function mostraCitofoni(visibili) {
 
 async function aggiungiQui(coordinata) {
   const [lon, lat] = ol.proj.toLonLat(coordinata, laMappa().getView().getProjection());
-  terminaModo();
   messaggio('Salvo il citofono…', 5000);
   const { data, error } = await dati.creaCitofono(lon, lat);
   if (error) {
@@ -165,63 +249,22 @@ async function aggiungiQui(coordinata) {
 
 // ---------- Spostare ----------
 
-let traslazione = null;
-let posizioneIniziale = null;
-
 function avviaSpostamento(id) {
   const elemento = sorgente.getFeatureById(id);
   if (!elemento) return;
   if (!strato.getVisible()) mostraCitofoni(true);
-  modo = 'sposta';
   selezionato = id;
   strato.changed();
-  posizioneIniziale = elemento.getGeometry().getCoordinates();
-  traslazione = new ol.interaction.Translate({ features: new ol.Collection([elemento]), hitTolerance: 12 });
-  laMappa().addInteraction(traslazione);
-  laMappa().getView().animate({ center: posizioneIniziale, duration: 300 });
-
-  const fatto = async () => {
-    const [lon, lat] = ol.proj.toLonLat(elemento.getGeometry().getCoordinates(), laMappa().getView().getProjection());
-    terminaModo();
+  spostaElemento(elemento, 'Trascina il citofono nella nuova posizione', async (lon, lat) => {
     const { error } = await dati.spostaCitofono(id, lon, lat);
-    if (error) {
-      elemento.getGeometry().setCoordinates(posizioneIniziale);
-      messaggio(error.code === '42501' || String(error.message).includes('row-level security')
-        ? 'Non spostato: la nuova posizione è fuori dalla tua zona.'
-        : testoErrore(error), 5000);
-    } else {
-      messaggio('Posizione salvata');
-    }
-    await ricaricaCitofoni();
+    if (!error) { messaggio('Posizione salvata'); return null; }
+    messaggio(error.code === '42501' || String(error.message).includes('row-level security')
+      ? 'Non spostato: la nuova posizione è fuori dalla tua zona.'
+      : testoErrore(error), 5000);
+    return error;
+  }, async (salvato) => {
+    if (salvato) await ricaricaCitofoni();
     apriCitofono(id);
-  };
-  const annulla = () => {
-    elemento.getGeometry().setCoordinates(posizioneIniziale);
-    terminaModo();
-    apriCitofono(id);
-  };
-  mostraSuggerimento('Trascina il citofono nella nuova posizione', [['Fatto', fatto, true], ['Annulla', annulla]]);
+  });
 }
 
-// ---------- Modi e suggerimento in alto ----------
-
-function terminaModo() {
-  modo = null;
-  document.getElementById('pulsante-aggiungi').classList.remove('attivo');
-  if (traslazione) { laMappa().removeInteraction(traslazione); traslazione = null; }
-  if (!idAperto()) { selezionato = null; strato.changed(); }
-  document.getElementById('suggerimento').hidden = true;
-}
-
-function mostraSuggerimento(testo, pulsanti) {
-  const el = document.getElementById('suggerimento');
-  el.replaceChildren(
-    crea('span', { textContent: testo }),
-    ...pulsanti.map(([etichetta, azione, principale]) => {
-      const b = crea('button', { type: 'button', className: principale ? 'principale' : '', textContent: etichetta });
-      b.addEventListener('click', azione);
-      return b;
-    }),
-  );
-  el.hidden = false;
-}

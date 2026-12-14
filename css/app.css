@@ -80,7 +80,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pulsante-tondo {
   position: absolute;
   right: 14px;
-  bottom: calc(118px + env(safe-area-inset-bottom));
+  bottom: calc(150px + env(safe-area-inset-bottom));
   z-index: 5;
   width: 52px;
   height: 52px;
@@ -210,7 +210,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pulsante-aggiungi {
   position: absolute;
   right: 12px;
-  bottom: calc(44px + env(safe-area-inset-bottom));
+  bottom: calc(78px + env(safe-area-inset-bottom));
   z-index: 5;
   width: 60px;
   height: 60px;
@@ -452,3 +452,84 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .campanello .pulsante.piccolo, .rapida .pulsante { min-height: 36px; padding: 4px 10px; font-size: 13px; border-radius: 9px; }
 .rapida .pulsante { min-width: 60px; }
 .rapida textarea { min-height: 38px; padding: 7px 9px; }
+
+/* Fase 5: layer */
+.pallino { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, 0.35); flex: none; }
+.scheda-testa .pallino { margin-top: 5px; }
+/* pannello Layer: riga con casella, numero e "Solo" */
+.riga-dati { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.riga-dati .riga-layer { flex: 1; border-bottom: 0; gap: 10px; }
+.pulsante-solo { flex: none; min-height: 36px; padding: 4px 10px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); cursor: pointer; }
+/* pulsanti dei tipi (classifica, apri layer, aggiungi) con il colore del tipo */
+.scelta-layer { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.pulsante-layer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 2px solid;
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pulsante.grande { width: 100%; min-height: 52px; font-size: 17px; margin: 6px 0; }
+/* elenco del puntino di gruppo e scelta del campanello */
+.riga-elenco { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.riga-elenco-testo { flex: 1; min-width: 0; }
+/* etichette dei layer nella riga del campanello: si toccano per aprire il layer */
+button.etichetta { border: 0; font-family: inherit; line-height: 1.5; cursor: pointer; }
+.apri-link { display: inline-block; margin-top: 6px; color: var(--acc); font-weight: 600; font-size: 14px; }
+.scheda-layer .ultimo { margin: 6px 0 2px; }
+.scheda-layer .telefono { font-size: 16px; }
+/* Sotto il "+": il tipo che il "+" aggiunge (si tocca per cambiarlo) */
+.scelta-aggiungi {
+  position: absolute;
+  right: 8px;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 150px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.scelta-aggiungi span:last-child { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) {
+  .area-mappa:has(.scheda:not([hidden])) .scelta-aggiungi { right: 450px; }
+}
+.pulsante-layer.scelto { box-shadow: 0 0 0 2px var(--ink); }
+/* Menu a tre puntini accanto al citofono o al puntino aperto */
+.menu-tre {
+  position: absolute; top: 12px; right: 12px; z-index: 6;
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+  font-size: 24px; font-weight: 700; line-height: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); cursor: pointer;
+}
+.menu-voci {
+  position: fixed; z-index: 60; width: 250px; max-width: calc(100vw - 16px); padding: 8px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.menu-voci[hidden] { display: none; }
+.menu-pulsanti { display: flex; flex-direction: column; gap: 6px; }
+.menu-pulsanti .pulsante { width: 100%; }
+.menu-voci .conferma { margin: 4px 0 0; font-size: 14px; }
+.menu-tre[hidden] { display: none; }
+@media (min-width: 900px) {
+  .area-mappa:has(.scheda:not([hidden])) .menu-tre { right: 454px; }
+}

@@ -63,6 +63,6 @@ export function testoErrore(errore) {
   if (!navigator.onLine) return 'Senza internet: non salvato. Riprova quando c\'è campo.';
   const m = String(errore?.message || '');
   if (errore?.code === '42501' || m.includes('row-level security')) return 'Non hai il permesso di modificare in questa zona.';
-  if (m.includes('foreign key') || errore?.code === '23503') return 'Ha dei layer collegati: per ora non si può eliminare.';
+  if (m.includes('foreign key') || errore?.code === '23503') return 'Non eliminato: ci sono dati collegati. Ricarica la pagina e riprova.';
   return 'Non salvato: il database non ha risposto. Riprova.';
 }

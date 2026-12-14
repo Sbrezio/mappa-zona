@@ -3,7 +3,7 @@
 // Strategia: prima la rete (per avere sempre l'ultima versione), copia locale se manca la rete.
 // I dati del database e le immagini delle mappe NON passano da qui: questa copia riguarda solo i file dell'app.
 
-const VERSIONE = '0.4.1';
+const VERSIONE = '0.5.3';
 const NOME_CACHE = `mappa-zona-${VERSIONE}`;
 
 const FILE_APP = [
@@ -23,6 +23,11 @@ const FILE_APP = [
   'js/citofoni.js',
   'js/citofoni-mappa.js',
   'js/scheda-citofono.js',
+  'js/modo-mappa.js',
+  'js/menu-mappa.js',
+  'js/punti.js',
+  'js/punti-mappa.js',
+  'js/scheda-punto.js',
   'vendor/ol-10.11.0/ol.js',
   'vendor/ol-10.11.0/ol.css',
   'vendor/proj4-2.23.0/proj4.js',
