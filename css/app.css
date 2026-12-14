@@ -35,7 +35,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
-.barra h1 { font-size: 18px; margin: 0 auto 0 0; font-weight: 700; }
+.titolo-app { margin: 0 auto 0 0; display: flex; flex-direction: column; line-height: 1.1; }
+.barra h1 { font-size: 18px; margin: 0; font-weight: 700; }
+/* numero di versione: piccolo e discreto sotto il titolo */
+.versione-app { font-size: 10px; color: var(--mute); }
 .barra img { border-radius: 8px; }
 
 /* Indicatore della connessione */

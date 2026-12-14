@@ -235,12 +235,15 @@ async function controlla() {
   } catch {
     const riprova = crea('button', { className: 'pulsante principale', textContent: 'Riprova' });
     riprova.addEventListener('click', controlla);
-    mostraRiquadro('Database non raggiungibile', [
-      crea('p', { textContent: navigator.onLine
-        ? 'Il database non risponde. Se il problema continua, avvisa l\'host (il progetto potrebbe essere in pausa).'
-        : 'Sei senza internet. Riprova quando c\'è campo.' }),
+    // senza internet: l'app si apre, ma i dati per ora si leggono solo dal database (lavoro senza internet: fase 11)
+    const senzaRete = !navigator.onLine;
+    mostraRiquadro(senzaRete ? 'Senza internet' : 'Database non raggiungibile', [
+      crea('p', { textContent: senzaRete
+        ? 'L\'app è aperta, ma per ora citofoni e layer si leggono solo con internet. Appena torna il campo si riprova da sola.'
+        : 'Il database non risponde. Se il problema continua, avvisa l\'host (il progetto potrebbe essere in pausa).' }),
       riprova,
     ]);
+    if (senzaRete) window.addEventListener('online', controlla, { once: true });
     return;
   }
 
