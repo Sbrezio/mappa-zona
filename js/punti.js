@@ -3,6 +3,7 @@
 // Ogni funzione restituisce { data, error } come la libreria di Supabase.
 
 import { db } from './database.js';
+import { segnalaContatto } from './contatti.js';
 
 const punto = (lon, lat) => `SRID=4326;POINT(${lon} ${lat})`;
 
@@ -65,8 +66,10 @@ export function collegaPunto(idPunto, idCampanello) {
 }
 
 // Aggiornamento di un puntino singolo (per i collegati si usa quello del campanello)
-export function salvaAggiornamentoPunto(idPunto, testo, contaContatto) {
-  return db.from('aggiornamenti')
+export async function salvaAggiornamentoPunto(idPunto, testo, contaContatto) {
+  const risposta = await db.from('aggiornamenti')
     .insert({ punto_id: idPunto, testo, conta_contatto: contaContatto })
     .select('testo, data, conta_contatto, autore_nome').single();
+  if (!risposta.error && contaContatto) segnalaContatto();   // il mini cruscotto si aggiorna
+  return risposta;
 }

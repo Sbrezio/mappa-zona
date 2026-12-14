@@ -69,7 +69,8 @@ export async function disegnaUtenti() {
   }
   // numero di colore come sulla mappa: ordine di creazione
   cache = { profili: p.data.map((x, i) => ({ ...x, colore_n: i })), sottozone: s.data };
-  corpo.replaceChildren(moduloNuovo(), ...elencoUtenti());
+  // "Nuovo collega" in fondo: si usa poche volte l'anno
+  corpo.replaceChildren(...elencoUtenti(), moduloNuovo());
 }
 
 // ---------- Nuovo collega ----------
@@ -200,10 +201,20 @@ function schedaUtente(p, sonoIo) {
     messaggio('Salvato');
   });
 
+  // Obiettivo dei contatti: può cambiarlo da solo? (fase 8; lo controlla anche il database)
+  const obiettivo = crea('input', { type: 'checkbox', checked: p.modifica_obiettivo });
+  obiettivo.addEventListener('change', async () => {
+    const { error } = await db.from('profili').update({ modifica_obiettivo: obiettivo.checked }).eq('id', p.id);
+    if (error) { obiettivo.checked = p.modifica_obiettivo; messaggio('Non salvato'); return; }
+    p.modifica_obiettivo = obiettivo.checked;
+    messaggio('Salvato');
+  });
+
   blocco.append(
     campo('Nome mostrato', nome),
     campo('Punti delle zone dei colleghi', livello),
     crea('label', { className: 'riga-layer' }, [contatti, crea('span', { textContent: 'Vede i contatti degli altri nel cruscotto' })]),
+    crea('label', { className: 'riga-layer' }, [obiettivo, crea('span', { textContent: 'Può cambiare da solo il proprio obiettivo di contatti' })]),
     azioniAccount(p),
   );
   return blocco;

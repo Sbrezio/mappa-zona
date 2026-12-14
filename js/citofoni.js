@@ -4,6 +4,7 @@
 
 import { db } from './database.js';
 import { oggi } from './aiuti.js';
+import { segnalaContatto } from './contatti.js';
 
 // Campi che l'app può modificare (gli altri li compila il database)
 // foglio = F.C.T. (catasto terreni), foglio_fabbricati = F.C.F. (catasto fabbricati), particella = P
@@ -58,10 +59,12 @@ export function eliminaCampanello(id) {
 
 // Nuovo aggiornamento di un campanello. "contaContatto" = false se è spuntato "Non aggiornare la data".
 // Data e autore li decide il database.
-export function salvaAggiornamento(idCampanello, testo, contaContatto) {
-  return db.from('aggiornamenti')
+export async function salvaAggiornamento(idCampanello, testo, contaContatto) {
+  const risposta = await db.from('aggiornamenti')
     .insert({ campanello_id: idCampanello, testo, conta_contatto: contaContatto })
     .select('testo, data, conta_contatto, autore_nome').single();
+  if (!risposta.error && contaContatto) segnalaContatto();   // il mini cruscotto si aggiorna
+  return risposta;
 }
 
 export function storico(idCampanello) {

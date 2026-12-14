@@ -110,7 +110,13 @@ function apri(aperto) {
 export function attivaPannelloLayer() {
   pannello = document.getElementById('pannello-layer');
   pulsante = document.getElementById('pulsante-layer');
-  pulsante.addEventListener('click', () => apri(pannello.hidden));
+  pulsante.addEventListener('click', () => {
+    // aprendo Layer si chiude tutto il resto (menu dell'ingranaggio, Contatti, Zone, Gestione)
+    if (pannello.hidden) document.dispatchEvent(new CustomEvent('mappa-zona:apro-menu', { detail: 'layer' }));
+    apri(pannello.hidden);
+  });
+  // aprendo l'ingranaggio si chiude Layer
+  document.addEventListener('mappa-zona:apro-menu', (e) => { if (e.detail !== 'layer' && !pannello.hidden) apri(false); });
   // un tocco sulla mappa chiude il pannello (anche se tocca un citofono o un puntino)
   laMappa().on('click', () => { if (!pannello.hidden) apri(false); });
 }

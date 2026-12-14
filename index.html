@@ -33,10 +33,10 @@
       <h1>Mappa Zona</h1>
       <span id="versione-app" class="versione-app"></span>
     </div>
-    <button id="pulsante-gestione" class="pulsante piccolo pulsante-gestione" type="button" hidden>Gestione</button>
+    <!-- Mini cruscotto dei contatti (Oggi, Settimana, Mese): lo costruisce js/mini-cruscotto.js -->
+    <button id="mini-cruscotto" class="mini" type="button" aria-label="Contatti: apri il cruscotto" hidden></button>
     <button id="utente-corrente" class="utente" type="button" title="Il mio account"></button>
     <span id="stato-rete" class="stato" role="status"></span>
-    <button id="pulsante-esci" class="pulsante piccolo" type="button" hidden>Esci</button>
   </header>
 
   <main class="area-mappa">
@@ -44,8 +44,11 @@
 
     <button id="pulsante-layer" class="pulsante-mappa" aria-expanded="false" aria-controls="pannello-layer">Layer</button>
     <div id="pannello-layer" class="pannello" role="dialog" aria-label="Layer della mappa" hidden></div>
-    <!-- Programma di zona (micro zone): lo costruisce js/pannello-zone.js -->
-    <button id="pulsante-zone" class="pulsante-mappa" type="button" aria-expanded="false" hidden>Zone</button>
+    <!-- Impostazioni (ingranaggio): Zone, Contatti, Gestione, Logout. Lo costruisce js/impostazioni.js -->
+    <button id="pulsante-impostazioni" class="pulsante-mappa pulsante-ingranaggio" type="button" aria-expanded="false" aria-controls="menu-impostazioni" aria-label="Impostazioni" title="Impostazioni" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+    </button>
+    <div id="menu-impostazioni" class="pannello menu-impostazioni" role="menu" aria-label="Impostazioni" hidden></div>
 
     <button id="pulsante-posizione" class="pulsante-tondo" aria-label="Mostra dove sono" title="Dove sono">
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg>

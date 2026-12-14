@@ -30,6 +30,7 @@ function fotoLombardia2024() {
       format: 'image/png',
       projection: 'EPSG:7791',
       crossOrigin: 'anonymous',
+      tileLoadFunction: caricaTassello,
       tileGrid: new ol.tilegrid.WMTS({
         origin: origine,
         resolutions: risoluzioni,
@@ -40,6 +41,26 @@ function fotoLombardia2024() {
       attributions: 'Foto aerea AGEA 2024 © Regione Lombardia',
     }),
   });
+}
+
+// Caricamento di un tassello della foto della Regione, con un secondo tentativo.
+// Il servizio autorizza ogni immagine solo per l'indirizzo che l'ha chiesta. Se il browser ha in memoria
+// la stessa immagine chiesta da un altro indirizzo (il sito pubblicato e la prova in locale, o due prove
+// in locale), la rifiuta e resta un riquadro grigio. In quel caso la si richiede scavalcando la memoria.
+function caricaTassello(tassello, indirizzo) {
+  const immagine = tassello.getImage();
+  const mostra = (risposta) => {
+    if (!risposta.ok) throw new Error(`HTTP ${risposta.status}`);
+    return risposta.blob().then((dati) => {
+      const locale = URL.createObjectURL(dati);
+      immagine.addEventListener('load', () => URL.revokeObjectURL(locale), { once: true });
+      immagine.src = locale;
+    });
+  };
+  fetch(indirizzo, { mode: 'cors' })
+    .then(mostra)
+    .catch(() => fetch(indirizzo, { mode: 'cors', cache: 'reload' }).then(mostra))
+    .catch(() => { immagine.src = indirizzo; });   // ultimo tentativo normale: se fallisce, il tassello resta vuoto
 }
 
 // Foto aerea 2021 della Regione Lombardia (già nel sistema della mappa, EPSG:3857).
@@ -55,6 +76,7 @@ function fotoLombardia2021() {
           url: 'https://www.cartografia.servizirl.it/arcgis5/rest/services/BaseMap/Ortofoto2021/ImageServer/WMTS/tile/1.0.0/BaseMap_Ortofoto2021/default/GoogleMapsCompatible/{z}/{y}/{x}.png',
           maxZoom: 17,
           crossOrigin: 'anonymous',
+          tileLoadFunction: caricaTassello,
           attributions: attribuzione,
         }),
       }),

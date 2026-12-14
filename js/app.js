@@ -3,7 +3,7 @@
 import { registraProiezioni } from './proiezioni.js';
 import { creaMappa, caricaConfini, mostraAvviso } from './mappa.js';
 import { attivaPannelloLayer } from './pannello-layer.js';
-import { avviaAccesso, esci } from './accesso.js';
+import { avviaAccesso } from './accesso.js';
 import { db } from './database.js';
 import { attivaCitofoni, ricaricaCitofoni, ricaricaSeVecchi } from './citofoni-mappa.js';
 import { controllaChiamata } from './scheda-citofono.js';
@@ -12,10 +12,13 @@ import { attivaMioAccount } from './mio-account.js';
 import { impostaExColleghi } from './aiuti.js';
 import { attivaMicrozone } from './microzone-mappa.js';
 import { attivaZone } from './pannello-zone.js';
+import { attivaContatti, apriContatti } from './pannello-contatti.js';
+import { attivaMiniCruscotto } from './mini-cruscotto.js';
+import { attivaImpostazioni } from './impostazioni.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.7.0';
+export const VERSIONE = '0.8.0';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.
@@ -34,16 +37,17 @@ registraProiezioni();
 creaMappa('mappa');
 attivaPannelloLayer();
 
-// Pulsante "Esci" nella barra
-document.getElementById('pulsante-esci').addEventListener('click', () => esci());
-
 // Accesso: quando l'utente è dentro si caricano i dati
 avviaAccesso(async (profilo) => {
   const utente = document.getElementById('utente-corrente');
   utente.textContent = profilo.ruolo === 'host' ? `${profilo.nome_visualizzato} (host)` : profilo.nome_visualizzato;
-  document.getElementById('pulsante-esci').hidden = false;
-  // menu del proprio account (cambio password) e, per l'host, la Gestione di utenti e sottozone
+  // menu del proprio account (cambio password)
   attivaMioAccount(profilo);
+  // Contatti: mini cruscotto nella barra e cruscotto completo (fase 8)
+  attivaContatti(profilo);
+  attivaMiniCruscotto(profilo, apriContatti);
+  // Impostazioni (ingranaggio): Zone, Contatti, Gestione, Logout
+  attivaImpostazioni(profilo);
 
   const { data, error } = await db.rpc('confini_comuni');
   if (error) mostraAvviso('Non riesco a leggere i confini dei comuni dal database', 6000);

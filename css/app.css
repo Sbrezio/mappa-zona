@@ -595,8 +595,8 @@ button.utente { border: 0; background: none; padding: 6px 4px; min-height: 44px;
 
 /* ---------- Fase 7: micro zone e programma di zona ---------- */
 
-/* pulsante "Zone" accanto a "Layer" */
-#pulsante-zone { left: 104px; }
+/* (fase 8: il pulsante "Zone" è diventato una voce di Impostazioni) */
+
 
 /* pannello Zone: come la scheda del citofono */
 .pannello-zone .numeri-zona { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; margin: 8px 0; }
@@ -643,3 +643,107 @@ button.utente { border: 0; background: none; padding: 6px 4px; min-height: 44px;
 .avviso-oggi-testo { padding: 4px 4px 4px 10px; text-align: left; line-height: 1.2; }
 .avviso-oggi-chiudi { width: 34px; font-size: 18px; }
 .area-mappa.taglio-attivo .avviso-oggi { display: none; }
+
+/* ---------- Fase 8: contatti, obiettivi, impostazioni ---------- */
+
+/* ingranaggio "Impostazioni" accanto a "Layer" */
+.pulsante-ingranaggio { left: 104px; width: 48px; padding: 0; display: grid; place-items: center; }
+.menu-impostazioni { left: 104px; width: 150px; padding: 4px; display: grid; gap: 2px; }
+.voce-impostazioni {
+  text-align: left; min-height: 40px; padding: 6px 12px; font-weight: 600; font-size: 15px;
+  border: 0; border-radius: 8px; background: none; cursor: pointer;
+}
+.voce-impostazioni:hover, .voce-impostazioni:focus-visible { background: var(--soft); }
+.voce-impostazioni.esci { border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; color: var(--warn); }
+
+/* mini cruscotto nella barra (come nel prototipo) */
+.barra { flex-wrap: wrap; }
+.mini { display: flex; align-items: stretch; border: 1px solid var(--line); background: var(--soft); border-radius: 12px; padding: 3px; cursor: pointer; gap: 2px; min-height: 44px; }
+.mi { display: grid; align-content: center; padding: 2px 9px; text-align: left; min-width: 5.2em; }
+.mi + .mi { border-left: 1px solid var(--line); }
+.ml { font-size: 11px; font-weight: 600; color: var(--mute); line-height: 1.2; }
+.mv { white-space: nowrap; line-height: 1.15; }
+.mv b { font-size: 18px; }
+.mv b.ok { color: var(--acc); }
+.mv b.ko { color: var(--warn); }
+.mt { font-size: 12px; color: var(--mute); }
+.mb { display: block; position: relative; height: 5px; background: var(--line); border-radius: 3px; margin-top: 3px; }
+.mb .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--acc); }
+.mb .f.ko { background: var(--warn); }
+.mb .k { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 700px) {
+  .mini { order: 3; flex: 1 1 100%; }
+  .mi { flex: 1; min-width: 0; }
+  .barra { row-gap: 6px; }
+}
+
+/* cruscotto completo */
+.scelte-persone { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.chip {
+  min-height: 34px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--bg); font-weight: 600; font-size: 13px; cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--acc); color: var(--accInk); border-color: var(--acc); }
+.chip.ex { font-style: italic; }
+.riga-date { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0; }
+.riga-date input { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
+.blocco-contatti { margin: 2px 0 6px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); gap: 6px; margin: 6px 0; }
+.kpi { background: var(--soft); border-radius: 10px; padding: 5px 9px; }
+.kpi .l { font-size: 11.5px; color: var(--mute); line-height: 1.2; }
+.kpi .big { font-size: 19px; font-weight: 700; line-height: 1.2; }
+.barra-obiettivo { position: relative; height: 12px; background: var(--soft); border-radius: 6px; margin: 10px 0 4px; border: 1px solid var(--line); }
+.barra-obiettivo .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); border-radius: 8px; }
+.barra-obiettivo .fill.ko { background: var(--warn); }
+.barra-obiettivo .mk { position: absolute; top: -6px; bottom: -6px; width: 3px; background: var(--ink); }
+.scorri-tabella { overflow-x: auto; }
+.tabella-contatti { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabella-contatti th { text-align: left; font-size: 12px; color: var(--mute); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.tabella-contatti td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.tabella-contatti tbody tr { cursor: pointer; }
+.tabella-contatti tbody tr:hover { background: var(--soft); }
+.tabella-contatti td.ok { color: var(--acc); font-weight: 700; }
+.tabella-contatti td.ko { color: var(--warn); font-weight: 700; }
+.riga-mese { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0; }
+.riga-mese .nome-mese { text-transform: capitalize; min-width: 7.5em; text-align: center; font-size: 15px; }
+.riga-mese .campo-in-riga { margin-left: auto; }
+.freccia-mese { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); font-size: 18px; font-weight: 700; cursor: pointer; }
+.numero-obiettivo { width: 72px; }
+.riga-mese .campo-in-riga { gap: 6px; }
+.pannello-contatti .campo-in-riga input { min-height: 36px; padding: 4px 8px; }
+.scelta-breve { width: auto; max-width: 100%; min-height: 36px; padding: 4px 8px; margin: 2px 0 4px; }
+.riga-corta { margin: 2px 0; }
+.data-breve { font-weight: 400; font-size: 13px; gap: 4px; }
+/* due parti del pannello Contatti nella testata */
+.pannello-contatti .scheda-testa { align-items: center; flex-wrap: wrap; padding: 8px 12px; }
+.schede-contatti { display: flex; gap: 4px; }
+.chip.attiva { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pannello-contatti .scheda-corpo { padding: 6px 12px; }
+.pannello-contatti .scelte-persone { margin: 2px 0 4px; }
+.pannello-contatti .gruppo-titolo { margin: 8px 0 2px; }
+.pannello-contatti .nota { margin: 4px 0; }
+.pannello-contatti .chiudi { width: 36px; height: 36px; font-size: 20px; }
+/* calendario compatto: verdino = si lavora, bianco con data barrata = non si lavora */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 6px 0; max-width: 300px; }
+.cal > div, .cal > button { display: grid; justify-items: center; align-content: center; min-height: 32px; padding: 1px 0; border-radius: 6px; font-size: 12px; }
+.cal .h { min-height: 0; color: var(--mute); font-weight: 600; font-size: 11px; }
+.cal > button { border: 1px solid var(--line); background: var(--bg); color: var(--mute); cursor: pointer; }
+.cal > button.lav { background: light-dark(#dcf1e3, #1e3a29); border-color: light-dark(#a9d8b9, #2f5c40); color: var(--ink); }
+.cal > button.off .gn { text-decoration: line-through; }
+.cal > button:disabled { cursor: default; opacity: 1; }
+.cal .td { outline: 2px solid var(--acc); outline-offset: 1px; }
+.cal .gn { font-weight: 600; line-height: 1.1; }
+.cal .gc { font-size: 9.5px; color: var(--acc); font-weight: 700; line-height: 1; min-height: 9px; }
+.sottotitolo-promemoria { font-size: 13px; font-weight: 700; margin: 8px 0 2px; }
+.sottotitolo-promemoria.scaduto { color: var(--warn); }
+.sottotitolo-promemoria.oggi { color: var(--acc); }
+.elenco-promemoria { list-style: none; margin: 0; padding: 0; }
+.riga-promemoria {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 4px;
+  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer;
+}
+.riga-promemoria:hover { background: var(--soft); }
+.riga-promemoria .pallino { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
+.testo-promemoria { display: grid; flex: 1; }
+.testo-promemoria .nota { font-size: 12px; }
+.data-promemoria { font-size: 13px; font-weight: 600; white-space: nowrap; }

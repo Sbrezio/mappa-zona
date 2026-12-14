@@ -1,4 +1,4 @@
-// Pannello "Zone" (programma di zona, specifica sezione 7): si apre con il pulsante "Zone" sulla mappa.
+// Pannello "Zone" (programma di zona, specifica sezione 7): si apre da Impostazioni (ingranaggio), voce "Zone".
 // Mostra i campanelli della sottozona scelta, la divide in automatico in micro zone, apre la modifica
 // dei confini e il disegno di una zona nuova; per ogni micro zona: nome, giorno, "Avvisami quel giorno".
 // Ognuno lavora nelle proprie sottozone; l'host in tutte (anche in quelle non assegnate).
@@ -21,7 +21,6 @@ import {
 const CHIAVE_SOTTOZONA = 'mappa-zona:sottozona-zone';
 
 let pannello;
-let pulsante;
 let sonoHost = false;
 let numeroScelto = 5;
 
@@ -40,9 +39,7 @@ export function attivaZone(profilo) {
   sonoHost = profilo.ruolo === 'host';
   pannello = crea('section', { className: 'scheda pannello-zone', hidden: true, 'aria-label': 'Programma di zona' });
   document.querySelector('.area-mappa').append(pannello);
-  pulsante = document.getElementById('pulsante-zone');
-  pulsante.hidden = false;
-  pulsante.addEventListener('click', () => (pannello.hidden ? apriZone() : chiudiZone()));
+  // dalla fase 8 il pannello si apre da Impostazioni (ingranaggio), voce "Zone"
   // un tocco sulla mappa chiude il pannello (come le schede), tranne mentre si modificano i confini
   laMappa().on('singleclick', () => { if (!pannello.hidden && !modoCorrente()) chiudiZone(); });
   // se le micro zone cambiano (anche da un altro modo) il pannello aperto si aggiorna
@@ -53,7 +50,6 @@ export function apriZone() {
   chiudiScheda();
   chiudiGestione();
   pannello.hidden = false;
-  pulsante.setAttribute('aria-expanded', 'true');
   disegna();
 }
 
@@ -61,7 +57,6 @@ export function chiudiZone() {
   if (!pannello) return;
   pannello.hidden = true;
   pannello.replaceChildren();
-  pulsante.setAttribute('aria-expanded', 'false');
 }
 
 // ---------- Disegno ----------

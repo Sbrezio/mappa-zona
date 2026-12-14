@@ -1,9 +1,8 @@
 // Menu del proprio account: si apre toccando il proprio nome nella barra in alto.
-// Ognuno può cambiarsi la password da solo (specifica, sezione 10). Per l'host anche "Gestione".
+// Ognuno può cambiarsi la password da solo (specifica, sezione 10).
 
 import { db } from './database.js';
 import { crea, messaggio } from './aiuti.js';
-import { apriGestione } from './gestione.js';
 
 let menu = null;
 
@@ -19,14 +18,8 @@ function apri(pulsante, profilo) {
   if (menu) { chiudi(); return; }
   menu = crea('div', { className: 'menu-account', role: 'dialog', 'aria-label': 'Il mio account' });
 
+  // dalla fase 8 Gestione e Logout stanno in Impostazioni (ingranaggio sulla mappa)
   const voci = crea('div', { className: 'menu-pulsanti' });
-  if (profilo.ruolo === 'host') {
-    for (const [testo, sezione] of [['Utenti', 'utenti'], ['Sottozone', 'sottozone']]) {
-      const b = crea('button', { type: 'button', className: 'pulsante', textContent: testo });
-      b.addEventListener('click', () => { chiudi(); apriGestione(sezione); });
-      voci.append(b);
-    }
-  }
   const cambia = crea('button', { type: 'button', className: 'pulsante', textContent: 'Cambia la mia password' });
   cambia.addEventListener('click', () => { moduloPassword(); });
   voci.append(cambia);
@@ -103,9 +96,4 @@ export function attivaMioAccount(profilo) {
   document.addEventListener('pointerdown', (e) => {
     if (menu && !menu.contains(e.target) && !nome.contains(e.target)) chiudi();
   });
-  if (profilo.ruolo === 'host') {
-    const g = document.getElementById('pulsante-gestione');
-    g.hidden = false;
-    g.addEventListener('click', () => apriGestione());
-  }
 }
