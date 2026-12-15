@@ -15,10 +15,11 @@ import { attivaZone } from './pannello-zone.js';
 import { attivaContatti, apriContatti } from './pannello-contatti.js';
 import { attivaMiniCruscotto } from './mini-cruscotto.js';
 import { attivaImpostazioni } from './impostazioni.js';
+import { attivaElenco } from './pannello-elenco.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.8.0';
+export const VERSIONE = '0.9.0';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.
@@ -46,7 +47,8 @@ avviaAccesso(async (profilo) => {
   // Contatti: mini cruscotto nella barra e cruscotto completo (fase 8)
   attivaContatti(profilo);
   attivaMiniCruscotto(profilo, apriContatti);
-  // Impostazioni (ingranaggio): Zone, Contatti, Gestione, Logout
+  // Elenco (fase 9) e Impostazioni (ingranaggio): Zone, Contatti, Elenco, Gestione, Logout
+  attivaElenco(profilo);
   attivaImpostazioni(profilo);
 
   const { data, error } = await db.rpc('confini_comuni');

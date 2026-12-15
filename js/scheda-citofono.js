@@ -12,7 +12,7 @@ import { apriPunto, lasciaPunto, pulsanteLayer, campiIniziali } from './scheda-p
 import { profilo } from './accesso.js';
 import { mostraMenu, nascondiMenu } from './menu-mappa.js';
 
-const STATI = ['residente', 'villeggiante', 'in affitto', 'non abitato'];
+export const STATI = ['residente', 'villeggiante', 'in affitto', 'non abitato'];
 export const CHIAVE_CHIAMATA = 'mappa-zona:chiamata';
 const CHIAMATA_VALIDA_MS = 60 * 60 * 1000;   // la domanda dopo la telefonata vale per un'ora
 

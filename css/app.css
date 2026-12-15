@@ -747,3 +747,59 @@ button.utente { border: 0; background: none; padding: 6px 4px; min-height: 44px;
 .testo-promemoria { display: grid; flex: 1; }
 .testo-promemoria .nota { font-size: 12px; }
 .data-promemoria { font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+/* ---------- Fase 9: Elenco ---------- */
+/* pannello a tutto schermo sopra la mappa (la tabella ha bisogno di spazio) */
+.pannello-elenco {
+  position: absolute; inset: 0; z-index: 25;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+}
+.pannello-elenco[hidden] { display: none; }
+.testa-elenco { align-items: center; padding: 8px 12px; }
+.testa-elenco .chiudi { width: 40px; height: 40px; font-size: 20px; }
+.scelta-cosa { min-height: 40px; max-width: 60%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 16px; font-weight: 600; }
+.corpo-elenco { flex: none; max-height: 48%; overflow: auto; padding: 6px 12px 0; border-bottom: 1px solid var(--line); }
+.riga-ricerca { display: flex; gap: 8px; }
+.ricerca-elenco { flex: 1; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 16px; }
+.blocco-elenco { border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; margin: 6px 0; }
+.blocco-elenco > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 14px; list-style-position: inside; }
+.blocco-elenco[open] { padding-bottom: 8px; }
+.griglia-filtri { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-end; }
+.filtro { display: grid; gap: 2px; font-size: 12px; color: var(--mute); font-weight: 600; }
+.filtro select, .filtro input { min-height: 40px; max-width: 13em; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 15px; }
+.filtro-date { margin: 0; align-items: flex-end; }
+.spunta-vuota { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; }
+.spunta-vuota input, .scelta-colonna input { width: 20px; height: 20px; accent-color: var(--acc); margin: 0; }
+.griglia-colonne { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 0 10px; margin-bottom: 6px; }
+.scelta-colonna { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
+.riga-azioni-elenco { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.conteggio-elenco { margin-right: auto; font-weight: 600; font-size: 14px; }
+.scorri-tabella { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+.tabella-elenco { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+.tabella-elenco th { position: sticky; top: 0; z-index: 1; background: var(--soft); border-bottom: 1px solid var(--line); padding: 0; text-align: left; }
+.tabella-elenco .ordina { display: block; width: 100%; min-height: 40px; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; white-space: nowrap; cursor: pointer; }
+.tabella-elenco td { padding: 8px 10px; border-bottom: 1px solid var(--line); max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+.tabella-elenco td.num { text-align: right; }
+.tabella-elenco tbody tr { cursor: pointer; }
+.tabella-elenco tbody tr:hover, .tabella-elenco tbody tr:focus-visible { background: var(--soft); }
+.tabella-elenco tbody tr.altrui { color: var(--mute); }
+.altre-righe { margin: 10px 12px; }
+.vuoto-elenco, .nota-elenco { padding: 0 12px; }
+
+/* stampa in PDF: si stampa solo la pagina preparata, in orizzontale */
+.area-stampa { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body.stampa-elenco #app, body.stampa-elenco #schermata-accesso { display: none !important; }
+  html:has(body.stampa-elenco) { height: auto; overflow: visible; color-scheme: light; }
+  body.stampa-elenco { background: #fff; color: #000; overflow: visible; height: auto; }
+  body.stampa-elenco .area-stampa { display: block; font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .area-stampa h1 { font-size: 15pt; margin: 0 0 2mm; }
+  .area-stampa p { font-size: 9pt; margin: 0 0 4mm; color: #333; }
+  .tabella-stampa { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  .tabella-stampa th { background: #e8eeea; text-align: left; font-weight: 700; }
+  .tabella-stampa th, .tabella-stampa td { border: 0.5pt solid #999; padding: 1.2mm 1.6mm; vertical-align: top; word-break: break-word; }
+  .tabella-stampa thead { display: table-header-group; }   /* intestazione ripetuta su ogni pagina */
+  .tabella-stampa tr { break-inside: avoid; }
+}

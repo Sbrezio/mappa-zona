@@ -1,11 +1,12 @@
 // Pulsante "Impostazioni" (ingranaggio) sulla mappa, accanto a "Layer" (fase 8).
-// Raccoglie i pulsanti per impostare e consultare: Zone, Contatti, Gestione (solo host) e Logout.
+// Raccoglie i pulsanti per impostare e consultare: Zone, Contatti, Elenco, Gestione (solo host) e Logout.
 // "Layer" resta fuori, sulla mappa, perché si usa spesso.
 
 import { crea } from './aiuti.js';
 import { apriZone, chiudiZone } from './pannello-zone.js';
 import { apriContatti, chiudiContatti } from './pannello-contatti.js';
 import { apriGestione, chiudiGestione } from './gestione.js';
+import { apriElenco, chiudiElenco } from './pannello-elenco.js';
 import { esci } from './accesso.js';
 import { chiudiScheda } from './scheda-citofono.js';
 
@@ -29,6 +30,7 @@ export function attivaImpostazioni(profilo) {
   const voci = [
     ['Zone', () => apriZone()],
     ['Contatti', () => apriContatti()],
+    ['Elenco', () => apriElenco()],
     profilo.ruolo === 'host' ? ['Gestione', () => apriGestione()] : null,
     ['Logout', () => esci()],
   ].filter(Boolean);
@@ -44,13 +46,14 @@ export function attivaImpostazioni(profilo) {
     menu.hidden = !apri;
     pulsante.setAttribute('aria-expanded', String(apri));
   });
-  // aprendo Layer o l'ingranaggio si chiudono il menu, i pannelli Zone, Contatti e Gestione
+  // aprendo Layer o l'ingranaggio si chiudono il menu, i pannelli Zone, Contatti, Elenco e Gestione
   // e la scheda del citofono o del puntino aperta
   document.addEventListener(EVENTO_MENU, (e) => {
     if (e.detail !== 'impostazioni') chiudiMenu();
     chiudiContatti();
     chiudiZone();
     chiudiGestione();
+    chiudiElenco();
     chiudiScheda();
   });
   // un tocco fuori dal menu lo chiude

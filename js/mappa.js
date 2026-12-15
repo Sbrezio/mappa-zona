@@ -87,6 +87,11 @@ export function geometriaComune(idComune) {
   return confini?.getSource().getFeatureById(idComune)?.getGeometry() || null;
 }
 
+// Nome di un comune, letto dai confini già caricati (per l'Elenco)
+export function nomeComune(idComune) {
+  return confini?.getSource().getFeatureById(idComune)?.get('nome') || '';
+}
+
 export function leggiScelteCorrenti() {
   return { ...scelte };
 }
