@@ -17,10 +17,11 @@ import { attivaMiniCruscotto } from './mini-cruscotto.js';
 import { attivaImpostazioni } from './impostazioni.js';
 import { attivaElenco } from './pannello-elenco.js';
 import { attivaBozze } from './bozze.js';
+import { attivaAvvisoCopie } from './avviso-copie.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.10.2';
+export const VERSIONE = '0.11.0';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.
@@ -45,6 +46,8 @@ avviaAccesso(async (profilo) => {
   utente.textContent = profilo.ruolo === 'host' ? `${profilo.nome_visualizzato} (host)` : profilo.nome_visualizzato;
   // modifiche fatte senza connessione e non ancora inviate (barra sotto la testata)
   attivaBozze(profilo);
+  // stato delle copie notturne (solo host, fase 11)
+  attivaAvvisoCopie(profilo);
   document.addEventListener('bozze-inviate', () => ricaricaCitofoni());
   // menu del proprio account (cambio password)
   attivaMioAccount(profilo);
