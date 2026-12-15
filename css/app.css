@@ -834,3 +834,6 @@ button.utente { border: 0; background: none; padding: 6px 4px; min-height: 44px;
 .testo-bozza .quando { font-size: 12px; color: var(--mute); }
 .testo-bozza span:empty { display: none; }
 .errore-bozza { color: var(--warn); font-weight: 600; font-size: 13px; }
+
+/* aggiornamento in salvataggio (Invio al posto del tasto Salva) */
+.rapida.salvo textarea { opacity: 0.6; }

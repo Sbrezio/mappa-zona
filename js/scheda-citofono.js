@@ -425,50 +425,84 @@ function linkTelefono(numero, b) {
   return a;
 }
 
-// Casella per il nuovo aggiornamento, sempre pronta sotto il campanello
+// Casella per il nuovo aggiornamento, sempre pronta sotto il campanello.
+// Niente tasto Salva: Invio salva e passa al campanello successivo (con la casella vuota, passa e basta).
 function casellaRapida(b) {
-  const testo = crea('textarea', { rows: 1, placeholder: 'Nuovo aggiornamento', 'aria-label': `Nuovo aggiornamento per ${nomePersona(b)}` });
-  const salva = crea('button', { type: 'button', className: 'pulsante principale', textContent: 'Salva' });
+  const testo = crea('textarea', { rows: 1, placeholder: 'Nuovo aggiornamento (Invio per salvare)', 'aria-label': `Nuovo aggiornamento per ${nomePersona(b)}` });
+  testo.enterKeyHint = 'send';
   const nonData = crea('input', { type: 'checkbox' });
   const opzioni = crea('label', { className: 'non-data' }, [nonData, crea('span', { textContent: 'Non aggiornare la data' })]);
-  const box = crea('div', { className: 'rapida' }, [crea('div', { className: 'rapida-riga' }, [testo, salva]), opzioni]);
+  const box = crea('div', { className: 'rapida' }, [crea('div', { className: 'rapida-riga' }, [testo]), opzioni]);
+  let inCorso = false;
 
   box.addEventListener('focusin', () => box.classList.add('aperta'));
   testo.addEventListener('input', () => {
     testo.style.height = 'auto';
     testo.style.height = Math.min(140, testo.scrollHeight) + 'px';
   });
-  // sul computer: Ctrl+Invio salva
-  testo.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); salva.click(); }
-  });
+  premendoInvio(testo, salva);
 
-  salva.addEventListener('click', async () => {
+  async function salva() {
+    if (inCorso) return;
     const t = testo.value.trim();
-    if (!t) { testo.focus(); return; }
+    if (!t) { vaiAlSuccessivo(b.id); return; }
     const conta = !nonData.checked;
-    salva.disabled = true;
-    salva.textContent = 'Salvo…';
+    inCorso = true;
+    testo.readOnly = true;
+    box.classList.add('salvo');
     const { data, error, bozza } = await dati.salvaAggiornamento(b.id, t, conta, `${nomePersona(b)}, ${indirizzoCorrente()}`);
-    salva.disabled = false;
-    salva.textContent = 'Salva';
+    inCorso = false;
+    testo.readOnly = false;
+    box.classList.remove('salvo');
     if (error) { messaggio(testoErrore(error), 4000); return; }   // il testo resta nella casella
     if (bozza) {
       // senza connessione: il testo è al sicuro sul telefono, nella barra "modifiche non inviate"
       b.ultimo_aggiornamento = { testo: `Da inviare: ${t}` };
       sostituisciRiga(b);
+      vaiAlSuccessivo(b.id);
       return;
     }
     b.ultimo_aggiornamento = { testo: data.testo, data: data.data, autore: data.autore_nome, conta: data.conta_contatto };
     if (data.conta_contatto && (!b.ultimo_contatto || data.data > b.ultimo_contatto)) b.ultimo_contatto = data.data;
     if (b.nome || b.cognome) corrente.veloci.delete(b.id);
     sostituisciRiga(b);
+    vaiAlSuccessivo(b.id);
     if (!conta) { messaggio('Salvato, data non aggiornata'); return; }
     const p = profilo();
     const n = p ? await dati.contattiDiOggi(p.id) : 0;
     messaggio(n ? `Salvato: contatto n. ${n} di oggi` : 'Salvato');
-  });
+  }
   return box;
+}
+
+// Invio nella casella: salva invece di andare a capo. Alcune tastiere dei telefoni non segnalano il tasto
+// come "Enter": per quelle si intercetta l'inserimento dell'a capo.
+export function premendoInvio(casella, azione) {
+  casella.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    azione();
+  });
+  casella.addEventListener('beforeinput', (e) => {
+    if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+    e.preventDefault();
+    azione();
+  });
+}
+
+// Dopo l'aggiornamento di un campanello: cognome del successivo se è senza nome, altrimenti la sua casella
+// dell'aggiornamento. Dopo l'ultimo campanello la tastiera si chiude.
+function vaiAlSuccessivo(idCampanello) {
+  const riga = scheda().querySelector(`.campanello[data-id="${idCampanello}"]`);
+  let dopo = riga?.nextElementSibling;
+  while (dopo && !dopo.classList.contains('campanello')) dopo = dopo.nextElementSibling;
+  const destinazione = dopo?.querySelector('.nome-veloce input, .rapida textarea');
+  if (destinazione) {
+    destinazione.focus();
+    destinazione.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } else {
+    document.activeElement?.blur();
+  }
 }
 
 function sostituisciRiga(b) {

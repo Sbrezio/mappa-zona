@@ -10,7 +10,7 @@ import { crea, formattaData, nomePersona, messaggio, chiediConferma, testoErrore
 import { TIPI, ELENCO_TIPI, CAMPI, SCELTE, testoScuro, etichettaCampo } from './tipi.js';
 import * as dati from './punti.js';
 import * as datiCitofoni from './citofoni.js';
-import { apriCitofono, chiudiScheda, CHIAVE_CHIAMATA } from './scheda-citofono.js';
+import { apriCitofono, chiudiScheda, CHIAVE_CHIAMATA, premendoInvio } from './scheda-citofono.js';
 import { ricaricaCitofoni, scegliCitofono, rendiVisibileCoordinata } from './citofoni-mappa.js';
 import { evidenziaPunto, coordinataPunto, spostaPuntoSingolo, spostaGruppo } from './punti-mappa.js';
 import { mostraMenu, nascondiMenu } from './menu-mappa.js';
@@ -263,30 +263,34 @@ function personaEIndirizzo(p, modificabile, nuovo) {
 
 function casellaAggiornamento(p) {
   const etichetta = p.collegato ? 'Aggiornamento (in comune con il campanello)' : 'Nuovo aggiornamento';
-  const testo = crea('textarea', { rows: 1, placeholder: 'Nuovo aggiornamento', 'aria-label': etichetta });
-  const salva = crea('button', { type: 'button', className: 'pulsante principale', textContent: 'Salva' });
+  // niente tasto Salva: Invio salva (come nella scheda del citofono)
+  const testo = crea('textarea', { rows: 1, placeholder: 'Nuovo aggiornamento (Invio per salvare)', 'aria-label': etichetta });
+  testo.enterKeyHint = 'send';
   const nonData = crea('input', { type: 'checkbox' });
   const box = crea('div', { className: 'rapida' }, [
-    crea('div', { className: 'rapida-riga' }, [testo, salva]),
+    crea('div', { className: 'rapida-riga' }, [testo]),
     crea('label', { className: 'non-data' }, [nonData, crea('span', { textContent: 'Non aggiornare la data' })]),
   ]);
   box.addEventListener('focusin', () => box.classList.add('aperta'));
   testo.addEventListener('input', () => { testo.style.height = 'auto'; testo.style.height = Math.min(140, testo.scrollHeight) + 'px'; });
-  testo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); salva.click(); } });
-  salva.addEventListener('click', async () => {
+  let inCorso = false;
+  premendoInvio(testo, async () => {
     const t = testo.value.trim();
-    if (!t) { testo.focus(); return; }
+    if (!t || inCorso) return;
     const conta = !nonData.checked;
-    salva.disabled = true;
-    salva.textContent = 'Salvo…';
+    inCorso = true;
+    testo.readOnly = true;
+    box.classList.add('salvo');
     const { error, bozza } = await salvaAggiornamento(p, t, conta);
-    salva.disabled = false;
-    salva.textContent = 'Salva';
+    inCorso = false;
+    testo.readOnly = false;
+    box.classList.remove('salvo');
     if (error) { messaggio(testoErrore(error), 4000); return; }
     if (bozza) {
       // senza connessione: il testo è al sicuro sul telefono, nella barra "modifiche non inviate"
       testo.value = '';
       testo.placeholder = `Da inviare: ${t}`;
+      testo.blur();
       return;
     }
     await apriPunto(p.id, { mantieniScorrimento: true });
