@@ -68,7 +68,8 @@ export async function apriPunto(id, { nuovo = false, mantieniScorrimento = false
     el.replaceChildren(crea('div', { className: 'scheda-carico', textContent: 'Carico…' }));
     el.hidden = false;
   }
-  const { data, error } = await dati.caricaSchedaPunto(id);
+  const { data, error, daMemoria } = await dati.caricaSchedaPunto(id);
+  if (daMemoria) messaggio('Senza internet: scheda letta prima che cadesse la linea.');
   if (error || !data) {
     chiudi();
     messaggio(error ? testoErrore(error) : 'Layer non trovato: forse è stato eliminato.');
@@ -187,7 +188,7 @@ function campoTipo(chiave, etichetta, genere = 'testo', abilitato) {
 }
 
 async function salvaColonna(colonna, valore) {
-  const { error } = await dati.modificaPunto(attuale.id, { [colonna]: valore });
+  const { error } = await dati.modificaPunto(attuale.id, { [colonna]: valore }, `${descrivi(attuale)}: ${colonna} "${valore || ''}"`);
   if (error) { messaggio(testoErrore(error)); return false; }
   attuale[colonna] = valore;
   messaggio('Salvato', 1200);
@@ -199,7 +200,7 @@ async function salvaInfo(valore) {
   const p = attuale;
   const valori = { info: valore || null };
   if (p.tipo === 'notizia') valori.campi = { ...p.campi, data_info: oggi() };
-  const { error } = await dati.modificaPunto(p.id, valori);
+  const { error } = await dati.modificaPunto(p.id, valori, `${descrivi(p)}: info "${valore || ''}"`);
   if (error) { messaggio(testoErrore(error)); return false; }
   Object.assign(p, valori);
   messaggio('Salvato', 1200);
@@ -210,12 +211,12 @@ async function salvaCampo(chiave, valore, input) {
   const p = attuale;
   const campi = { ...p.campi, [chiave]: valore || null };
   if (!valore) delete campi[chiave];
-  const { error } = await dati.modificaPunto(p.id, { campi });
+  const { error } = await dati.modificaPunto(p.id, { campi }, `${descrivi(p)}: ${chiave} "${valore || ''}"`);
   if (error) { messaggio(testoErrore(error)); if (input) input.value = p.campi?.[chiave] ?? ''; return false; }
   p.campi = campi;
   messaggio('Salvato', 1200);
   // notizia venduta da noi: si propone di trasformarla in Cliente passato
-  if (p.tipo === 'notizia' && chiave === 'stato' && valore === 'venduto da noi' && input) {
+  if (p.tipo === 'notizia' && chiave === 'stato' && valore === 'venduto da noi' && input && navigator.onLine) {
     const ok = await chiediConferma(input.closest('label'), 'Venduto da noi: trasformo la notizia in Cliente passato?', 'Sì, trasforma');
     if (ok) await trasforma('cliente_passato');
   }
@@ -227,9 +228,10 @@ async function salvaCampo(chiave, valore, input) {
 function personaEIndirizzo(p, modificabile, nuovo) {
   const salva = (campo) => async (valore) => {
     let error;
-    if (!p.collegato) ({ error } = await dati.modificaPunto(p.id, { [campo]: valore || null }));
-    else if (campo === 'via' || campo === 'civico') ({ error } = await datiCitofoni.modificaCitofono(p.citofono_id, campo, valore));
-    else ({ error } = await datiCitofoni.modificaCampanello(p.campanello_id, campo, valore));
+    const descrizione = `${descrivi(p)}: ${campo} "${valore || ''}"`;
+    if (!p.collegato) ({ error } = await dati.modificaPunto(p.id, { [campo]: valore || null }, descrizione));
+    else if (campo === 'via' || campo === 'civico') ({ error } = await datiCitofoni.modificaCitofono(p.citofono_id, campo, valore, descrizione));
+    else ({ error } = await datiCitofoni.modificaCampanello(p.campanello_id, campo, valore, descrizione));
     if (error) { messaggio(testoErrore(error)); return false; }
     p[campo] = valore || null;
     messaggio('Salvato', 1200);
@@ -277,10 +279,16 @@ function casellaAggiornamento(p) {
     const conta = !nonData.checked;
     salva.disabled = true;
     salva.textContent = 'Salvo…';
-    const { error } = await salvaAggiornamento(p, t, conta);
+    const { error, bozza } = await salvaAggiornamento(p, t, conta);
     salva.disabled = false;
     salva.textContent = 'Salva';
     if (error) { messaggio(testoErrore(error), 4000); return; }
+    if (bozza) {
+      // senza connessione: il testo è al sicuro sul telefono, nella barra "modifiche non inviate"
+      testo.value = '';
+      testo.placeholder = `Da inviare: ${t}`;
+      return;
+    }
     await apriPunto(p.id, { mantieniScorrimento: true });
     if (!conta) { messaggio('Salvato, data non aggiornata'); return; }
     const io = profilo();
@@ -293,8 +301,13 @@ function casellaAggiornamento(p) {
 // Per i layer collegati l'aggiornamento va nello storico del campanello (in comune)
 function salvaAggiornamento(p, testo, conta) {
   return p.collegato
-    ? datiCitofoni.salvaAggiornamento(p.campanello_id, testo, conta)
-    : dati.salvaAggiornamentoPunto(p.id, testo, conta);
+    ? datiCitofoni.salvaAggiornamento(p.campanello_id, testo, conta, descrivi(p))
+    : dati.salvaAggiornamentoPunto(p.id, testo, conta, descrivi(p));
+}
+
+// Tipo e persona del layer (per l'elenco delle modifiche non inviate)
+function descrivi(p) {
+  return `${TIPI[p.tipo].nome}: ${nomePersona(p)}`;
 }
 
 function listaStorico(storico) {

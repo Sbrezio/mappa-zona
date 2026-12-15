@@ -97,6 +97,11 @@ export async function ricaricaPunti() {
   }));
 }
 
+// Puntini singoli letti (id, lon, lat): servono a leggere in anticipo le loro schede
+export function puntiSingoli() {
+  return elenco.filter((p) => !p.gruppo);
+}
+
 // Numero di layer per tipo (per il pannello Layer)
 export function conteggi() {
   const n = Object.fromEntries(ELENCO_TIPI.map((t) => [t, 0]));

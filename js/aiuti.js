@@ -60,6 +60,7 @@ export function chiediConferma(dopoElemento, testo, etichettaSi = 'Sì, elimina'
 
 // Messaggio comprensibile per un errore del database
 export function testoErrore(errore) {
+  if (errore?.code === 'NON_IN_MEMORIA') return 'Senza internet: questa scheda non è stata letta prima. Si apre quando torna il campo.';
   if (!navigator.onLine) return 'Senza internet: non salvato. Riprova quando c\'è campo.';
   const m = String(errore?.message || '');
   if (errore?.code === '42501' || m.includes('row-level security')) return 'Non hai il permesso di modificare in questa zona.';

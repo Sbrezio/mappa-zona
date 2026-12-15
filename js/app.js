@@ -16,10 +16,11 @@ import { attivaContatti, apriContatti } from './pannello-contatti.js';
 import { attivaMiniCruscotto } from './mini-cruscotto.js';
 import { attivaImpostazioni } from './impostazioni.js';
 import { attivaElenco } from './pannello-elenco.js';
+import { attivaBozze } from './bozze.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.9.0';
+export const VERSIONE = '0.10.0';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.
@@ -42,6 +43,9 @@ attivaPannelloLayer();
 avviaAccesso(async (profilo) => {
   const utente = document.getElementById('utente-corrente');
   utente.textContent = profilo.ruolo === 'host' ? `${profilo.nome_visualizzato} (host)` : profilo.nome_visualizzato;
+  // modifiche fatte senza connessione e non ancora inviate (barra sotto la testata)
+  attivaBozze(profilo);
+  document.addEventListener('bozze-inviate', () => ricaricaCitofoni());
   // menu del proprio account (cambio password)
   attivaMioAccount(profilo);
   // Contatti: mini cruscotto nella barra e cruscotto completo (fase 8)

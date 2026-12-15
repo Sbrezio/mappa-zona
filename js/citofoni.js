@@ -5,6 +5,8 @@
 import { db } from './database.js';
 import { oggi } from './aiuti.js';
 import { segnalaContatto } from './contatti.js';
+import { scriviOBozza, erroreDiRete } from './bozze.js';
+import { ricordaCitofono, citofonoInMemoria } from './memoria-schede.js';
 
 // Campi che l'app può modificare (gli altri li compila il database)
 // foglio = F.C.T. (catasto terreni), foglio_fabbricati = F.C.F. (catasto fabbricati), particella = P
@@ -16,9 +18,16 @@ export function caricaCitofoni() {
   return db.rpc('citofoni_mappa');
 }
 
-// Scheda completa di un citofono: { citofono, campanelli: [...] }
-export function caricaScheda(idCitofono) {
-  return db.rpc('scheda_citofono', { id_citofono: idCitofono });
+// Scheda completa di un citofono: { citofono, campanelli: [...] }.
+// Senza connessione si usa la copia in memoria (memoria-schede.js), se c'è: risposta con daMemoria = true.
+export async function caricaScheda(idCitofono) {
+  if (navigator.onLine) {
+    const r = await db.rpc('scheda_citofono', { id_citofono: idCitofono });
+    if (!erroreDiRete(r)) { if (!r.error) ricordaCitofono(idCitofono, r.data); return r; }
+  }
+  const copia = citofonoInMemoria(idCitofono);
+  if (copia) return { data: copia, error: null, daMemoria: true };
+  return { data: null, error: { code: 'NON_IN_MEMORIA', message: 'non in memoria' }, status: 0 };
 }
 
 // Nuovo citofono in un punto (gradi), con un primo campanello vuoto
@@ -35,9 +44,11 @@ export function spostaCitofono(id, lon, lat) {
   return db.from('citofoni').update({ geom: `SRID=4326;POINT(${lon} ${lat})` }).eq('id', id).select('id').single();
 }
 
-export function modificaCitofono(id, campo, valore) {
+// Senza connessione la modifica resta sul dispositivo come bozza (vedi bozze.js): risposta { bozza: true }.
+// "descrizione" serve solo all'elenco delle bozze.
+export function modificaCitofono(id, campo, valore, descrizione = '') {
   if (!CAMPI_CITOFONO.includes(campo)) throw new Error('Campo non previsto: ' + campo);
-  return db.from('citofoni').update({ [campo]: valore || null }).eq('id', id).select('id').single();
+  return scriviOBozza('citofono', { id, campo, valore }, descrizione || `Citofono, ${campo}: "${valore || ''}"`);
 }
 
 export function eliminaCitofono(id) {
@@ -48,9 +59,9 @@ export function aggiungiCampanello(idCitofono, ordine) {
   return db.from('campanelli').insert({ citofono_id: idCitofono, ordine }).select('*').single();
 }
 
-export function modificaCampanello(id, campo, valore) {
+export function modificaCampanello(id, campo, valore, descrizione = '') {
   if (!CAMPI_CAMPANELLO.includes(campo)) throw new Error('Campo non previsto: ' + campo);
-  return db.from('campanelli').update({ [campo]: valore || null }).eq('id', id).select('id').single();
+  return scriviOBozza('campanello', { id, campo, valore }, descrizione || `Campanello, ${campo}: "${valore || ''}"`);
 }
 
 export function eliminaCampanello(id) {
@@ -58,12 +69,12 @@ export function eliminaCampanello(id) {
 }
 
 // Nuovo aggiornamento di un campanello. "contaContatto" = false se è spuntato "Non aggiornare la data".
-// Data e autore li decide il database.
-export async function salvaAggiornamento(idCampanello, testo, contaContatto) {
-  const risposta = await db.from('aggiornamenti')
-    .insert({ campanello_id: idCampanello, testo, conta_contatto: contaContatto })
-    .select('testo, data, conta_contatto, autore_nome').single();
-  if (!risposta.error && contaContatto) segnalaContatto();   // il mini cruscotto si aggiorna
+// Data e autore li decide il database. Senza connessione resta come bozza (risposta { bozza: true }):
+// in quel caso la data sarà quella del giorno in cui si invia.
+export async function salvaAggiornamento(idCampanello, testo, contaContatto, descrizione = '') {
+  const risposta = await scriviOBozza('aggiornamento',
+    { campanello_id: idCampanello, testo, conta: contaContatto }, descrizione);
+  if (!risposta.error && !risposta.bozza && contaContatto) segnalaContatto();   // il mini cruscotto si aggiorna
   return risposta;
 }
 

@@ -3,7 +3,7 @@
 // Strategia: prima la rete (per avere sempre l'ultima versione), copia locale se manca la rete.
 // I dati del database e le immagini delle mappe NON passano da qui: questa copia riguarda solo i file dell'app.
 
-const VERSIONE = '0.9.0';
+const VERSIONE = '0.10.0';
 const NOME_CACHE = `mappa-zona-${VERSIONE}`;
 
 const FILE_APP = [
@@ -46,6 +46,8 @@ const FILE_APP = [
   'js/elenco-colonne.js',
   'js/elenco-esporta.js',
   'js/pannello-elenco.js',
+  'js/bozze.js',
+  'js/memoria-schede.js',
   'vendor/ol-10.11.0/ol.js',
   'vendor/ol-10.11.0/ol.css',
   'vendor/proj4-2.23.0/proj4.js',

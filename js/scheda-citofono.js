@@ -41,7 +41,8 @@ export async function apriCitofono(id, { nuovo = false, mantieniScorrimento = fa
     el.replaceChildren(crea('div', { className: 'scheda-carico', textContent: 'Carico…' }));
     el.hidden = false;
   }
-  const { data, error } = await dati.caricaScheda(id);
+  const { data, error, daMemoria } = await dati.caricaScheda(id);
+  if (daMemoria) messaggio('Senza internet: scheda letta prima che cadesse la linea.');
   if (error || !data) {
     chiudiScheda();
     messaggio(error ? testoErrore(error) : 'Citofono non trovato: forse è stato eliminato.');
@@ -149,7 +150,8 @@ function sceltaStato(valore, abilitato, salva) {
 // Salva un campo del citofono e allinea le altre caselle dello stesso campo (via e civico compaiono due volte)
 async function salvaCitofono(campo, valore, input) {
   const c = corrente.citofono;
-  const { error } = await dati.modificaCitofono(c.id, campo, valore);
+  const descrizione = `Citofono ${[c.via, c.civico].filter(Boolean).join(' ') || 'senza indirizzo'}, ${campo}: "${valore || ''}"`;
+  const { error } = await dati.modificaCitofono(c.id, campo, valore, descrizione);
   if (error) { messaggio(testoErrore(error)); input.value = c[campo] ?? ''; return false; }
   c[campo] = valore || null;
   scheda().querySelectorAll(`[data-campo="${campo}"]`).forEach((x) => { if (x !== input && 'value' in x) x.value = valore; });
@@ -267,6 +269,7 @@ async function cercaCatasto(automatica) {
   const c = corrente?.citofono;
   if (!c || !c.modificabile) return;
   if (automatica && (c.foglio || c.foglio_fabbricati || c.particella)) return;
+  if (automatica && !navigator.onLine) return;   // il catasto si interroga solo con la connessione
   const blocco = scheda().querySelector('.blocco');
   if (!blocco) return;
   const id = c.id;
@@ -379,7 +382,7 @@ function nomeVeloce(b) {
     input.enterKeyHint = 'next';
     input.addEventListener('change', async () => {
       const valore = input.value.trim();
-      const { error } = await dati.modificaCampanello(b.id, campo, valore);
+      const { error } = await dati.modificaCampanello(b.id, campo, valore, `${indirizzoCorrente()}, campanello: ${campo} "${valore}"`);
       if (error) { messaggio(testoErrore(error)); input.value = b[campo] ?? ''; return; }
       b[campo] = valore || null;
     });
@@ -394,6 +397,12 @@ function nomeVeloce(b) {
     nome.closest('.campanello')?.querySelector('.rapida textarea')?.focus();
   });
   return crea('div', { className: 'nome-veloce' }, [cognome, nome]);
+}
+
+// Via e civico del citofono aperto (per l'elenco delle modifiche non inviate)
+function indirizzoCorrente() {
+  const c = corrente.citofono;
+  return [c?.via, c?.civico].filter(Boolean).join(' ') || 'Citofono senza indirizzo';
 }
 
 function ultimoAggiornamento(b) {
@@ -440,10 +449,16 @@ function casellaRapida(b) {
     const conta = !nonData.checked;
     salva.disabled = true;
     salva.textContent = 'Salvo…';
-    const { data, error } = await dati.salvaAggiornamento(b.id, t, conta);
+    const { data, error, bozza } = await dati.salvaAggiornamento(b.id, t, conta, `${nomePersona(b)}, ${indirizzoCorrente()}`);
     salva.disabled = false;
     salva.textContent = 'Salva';
     if (error) { messaggio(testoErrore(error), 4000); return; }   // il testo resta nella casella
+    if (bozza) {
+      // senza connessione: il testo è al sicuro sul telefono, nella barra "modifiche non inviate"
+      b.ultimo_aggiornamento = { testo: `Da inviare: ${t}` };
+      sostituisciRiga(b);
+      return;
+    }
     b.ultimo_aggiornamento = { testo: data.testo, data: data.data, autore: data.autore_nome, conta: data.conta_contatto };
     if (data.conta_contatto && (!b.ultimo_contatto || data.data > b.ultimo_contatto)) b.ultimo_contatto = data.data;
     if (b.nome || b.cognome) corrente.veloci.delete(b.id);
@@ -466,7 +481,7 @@ function sostituisciRiga(b) {
 function dettaglioCampanello(b) {
   const modificabile = corrente.citofono.modificabile;
   const salva = async (campo, valore, input) => {
-    const { error } = await dati.modificaCampanello(b.id, campo, valore);
+    const { error } = await dati.modificaCampanello(b.id, campo, valore, `${nomePersona(b)}, ${indirizzoCorrente()}: ${campo} "${valore || ''}"`);
     if (error) { messaggio(testoErrore(error)); input.value = b[campo] ?? ''; return; }
     b[campo] = valore || null;
     messaggio('Salvato', 1200);
@@ -546,8 +561,12 @@ async function classifica(b, tipo) {
 }
 
 async function caricaStorico(idCampanello, lista) {
-  const { data, error } = await dati.storico(idCampanello);
-  if (error) { lista.replaceChildren(crea('li', { className: 'nota', textContent: 'Storico non disponibile.' })); return; }
+  const { data, error } = navigator.onLine ? await dati.storico(idCampanello) : { error: true };
+  if (error) {
+    const testo = navigator.onLine ? 'Storico non disponibile.' : 'Senza internet lo storico completo non si vede (c\'è solo l\'ultimo aggiornamento).';
+    lista.replaceChildren(crea('li', { className: 'nota', textContent: testo }));
+    return;
+  }
   if (!data.length) { lista.replaceChildren(crea('li', { className: 'nota', textContent: 'Nessun aggiornamento' })); return; }
   lista.replaceChildren(...data.map((a) => crea('li', {}, [
     crea('span', { className: 'data', textContent: formattaData(a.data) }),
@@ -593,11 +612,12 @@ export function controllaChiamata() {
   si.addEventListener('click', async () => {
     si.disabled = true;
     // chiamata da un puntino singolo: l'aggiornamento va sul puntino; altrimenti sul campanello
-    const { error } = chiamata.campanello
-      ? await dati.salvaAggiornamento(chiamata.campanello, 'Telefonata', true)
-      : await salvaAggiornamentoPunto(chiamata.punto, 'Telefonata', true);
+    const { error, bozza } = chiamata.campanello
+      ? await dati.salvaAggiornamento(chiamata.campanello, 'Telefonata', true, chiamata.nome)
+      : await salvaAggiornamentoPunto(chiamata.punto, 'Telefonata', true, chiamata.nome);
     if (error) { si.disabled = false; messaggio(testoErrore(error)); return; }
     box.remove();
+    if (bozza) return;   // senza connessione: resta tra le modifiche da inviare
     messaggio('Data aggiornata: scrivi pure cosa vi siete detti');
     if (chiamata.punto) {
       await apriPunto(chiamata.punto, { mantieniScorrimento: true });

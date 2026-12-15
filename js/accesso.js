@@ -6,6 +6,7 @@
 
 import { db } from './database.js';
 import { DOMINIO_INTERNO, ORE_VALIDITA_PASSWORD } from './config.js';
+import { cancellaBozzeUtente } from './bozze.js';
 
 const CHIAVE_MESSAGGIO = 'mappa-zona:messaggio-accesso';
 const CONTROLLO_OGNI_MS = 60 * 1000;   // ogni minuto si ricontrolla che l'account sia ancora attivo
@@ -235,12 +236,15 @@ async function controlla() {
   } catch {
     const riprova = crea('button', { className: 'pulsante principale', textContent: 'Riprova' });
     riprova.addEventListener('click', controlla);
-    // senza internet: l'app si apre, ma i dati per ora si leggono solo dal database (lavoro senza internet: fase 11)
+    // senza internet l'app si apre, ma i dati si leggono solo dal database (scelta della fase 10:
+    // nessuna copia dei dati sul dispositivo; restano solo le modifiche non inviate)
     const senzaRete = !navigator.onLine;
     mostraRiquadro(senzaRete ? 'Senza internet' : 'Database non raggiungibile', [
       crea('p', { textContent: senzaRete
-        ? 'L\'app è aperta, ma per ora citofoni e layer si leggono solo con internet. Appena torna il campo si riprova da sola.'
-        : 'Il database non risponde. Se il problema continua, avvisa l\'host (il progetto potrebbe essere in pausa).' }),
+        ? 'Citofoni e layer si leggono solo con internet. Appena torna il campo l\'app riprova da sola.'
+        : 'Il database non risponde. Se succede per più di qualche minuto avvisa l\'host: il progetto del database '
+          + 'potrebbe essere in pausa (con il piano gratuito succede dopo una settimana senza uso) e si riattiva dal sito di Supabase.' }),
+      crea('p', { className: 'nota', textContent: 'Le modifiche non ancora inviate restano salvate su questo dispositivo.' }),
       riprova,
     ]);
     if (senzaRete) window.addEventListener('online', controlla, { once: true });
@@ -248,6 +252,7 @@ async function controlla() {
   }
 
   if (sospeso) {
+    cancellaBozzeUtente(session.user.id);   // utente sospeso o eliminato: niente suoi dati sul dispositivo
     await esci(MESSAGGIO_NON_DISPONIBILE);
     return;
   }
@@ -292,6 +297,7 @@ async function controllaInSilenzio() {
   try {
     const profilo = await leggiProfilo(session.user.id);
     if (await eSospeso(profilo)) {
+      cancellaBozzeUtente(session.user.id);
       await esci(MESSAGGIO_NON_DISPONIBILE);
     }
   } catch { /* rete assente o lenta: si riprova al prossimo giro */ }

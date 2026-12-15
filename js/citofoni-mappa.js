@@ -7,7 +7,8 @@ import { crea, messaggio, testoErrore } from './aiuti.js';
 import * as dati from './citofoni.js';
 import { apriCitofono, chiudiScheda, impostaAzioni } from './scheda-citofono.js';
 import { iniziaModo, terminaModo, modoCorrente, datiModo, mostraSuggerimento, spostaElemento } from './modo-mappa.js';
-import { attivaPunti, ricaricaPunti, puntoAlPixel, aggiungiPuntoQui, apriDaMappa } from './punti-mappa.js';
+import { attivaPunti, ricaricaPunti, puntoAlPixel, aggiungiPuntoQui, apriDaMappa, puntiSingoli } from './punti-mappa.js';
+import { precarica } from './memoria-schede.js';
 import { apriAggiungi } from './scheda-punto.js';
 import { TIPI } from './tipi.js';
 
@@ -55,6 +56,9 @@ export function attivaCitofoni() {
   strato.setVisible(localStorage.getItem(CHIAVE_VISIBILE) !== 'no');
   mappa.addLayer(strato);
   attivaPunti();
+  // dopo ogni spostamento della mappa si leggono in anticipo le schede inquadrate (per quando cade la linea)
+  let attesa;
+  mappa.on('moveend', () => { clearTimeout(attesa); attesa = setTimeout(precaricaInVista, 1500); });
 
   impostaAzioni({
     ricarica: () => ricaricaCitofoni(),
@@ -173,6 +177,7 @@ export function dopoOgniLettura(azione) {
 
 // Rilegge citofoni e puntini dal database (dopo l'accesso, dopo una modifica, al ritorno nell'app)
 export async function ricaricaCitofoni() {
+  if (!navigator.onLine) return;   // senza connessione resta quello che c'è sulla mappa (avviso nella barra in alto)
   ultimaLettura = Date.now();
   const [{ data, error }] = await Promise.all([dati.caricaCitofoni(), ricaricaPunti()]);
   if (error) { messaggio('Non riesco a leggere i citofoni dal database', 5000); return; }
@@ -192,6 +197,18 @@ export async function ricaricaCitofoni() {
     return f;
   }));
   await altre;
+  precaricaInVista();
+}
+
+// Schede dei citofoni e dei puntini singoli inquadrati (con un margine): restano in memoria
+// finché l'app è aperta, così se cade la linea si possono ancora aprire e modificare.
+function precaricaInVista() {
+  const mappa = laMappa();
+  const vista = mappa.getView();
+  const area = ol.extent.buffer(vista.calculateExtent(mappa.getSize()), 300);
+  const [x1, y1, x2, y2] = ol.proj.transformExtent(area, vista.getProjection(), 'EPSG:4326');
+  const dentro = (o) => o.lon >= x1 && o.lon <= x2 && o.lat >= y1 && o.lat <= y2;
+  precarica(elenco.filter(dentro).map((c) => c.id), puntiSingoli().filter(dentro).map((p) => p.id));
 }
 
 // Se l'elemento aperto è coperto dalla scheda, la mappa si sposta per mostrarlo

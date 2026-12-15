@@ -8,6 +8,7 @@ import { apriContatti, chiudiContatti } from './pannello-contatti.js';
 import { apriGestione, chiudiGestione } from './gestione.js';
 import { apriElenco, chiudiElenco } from './pannello-elenco.js';
 import { esci } from './accesso.js';
+import { quanteBozze } from './bozze.js';
 import { chiudiScheda } from './scheda-citofono.js';
 
 // I menu e i pannelli non si sovrappongono: chi apre Layer o l'ingranaggio
@@ -23,6 +24,15 @@ function chiudiMenu() {
   pulsante.setAttribute('aria-expanded', 'false');
 }
 
+// Logout: se ci sono modifiche non inviate si avvisa prima (restano sul dispositivo e si ritrovano rientrando)
+function esciControllando() {
+  const n = quanteBozze();
+  if (n && !window.confirm(n === 1
+    ? 'Hai 1 modifica non inviata. Resta su questo dispositivo e la ritrovi al prossimo accesso, ma finché non rientri non si può inviare. Esci lo stesso?'
+    : `Hai ${n} modifiche non inviate. Restano su questo dispositivo e le ritrovi al prossimo accesso, ma finché non rientri non si possono inviare. Esci lo stesso?`)) return;
+  esci();
+}
+
 export function attivaImpostazioni(profilo) {
   pulsante = document.getElementById('pulsante-impostazioni');
   menu = document.getElementById('menu-impostazioni');
@@ -32,7 +42,7 @@ export function attivaImpostazioni(profilo) {
     ['Contatti', () => apriContatti()],
     ['Elenco', () => apriElenco()],
     profilo.ruolo === 'host' ? ['Gestione', () => apriGestione()] : null,
-    ['Logout', () => esci()],
+    ['Logout', esciControllando],
   ].filter(Boolean);
   menu.replaceChildren(...voci.map(([nome, azione]) => {
     const b = crea('button', { type: 'button', role: 'menuitem', className: `voce-impostazioni${nome === 'Logout' ? ' esci' : ''}`, textContent: nome });

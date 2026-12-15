@@ -4,6 +4,8 @@
 
 import { db } from './database.js';
 import { segnalaContatto } from './contatti.js';
+import { scriviOBozza, erroreDiRete } from './bozze.js';
+import { ricordaPunto, puntoInMemoria, gruppoInMemoria } from './memoria-schede.js';
 
 const punto = (lon, lat) => `SRID=4326;POINT(${lon} ${lat})`;
 
@@ -13,8 +15,15 @@ export function caricaPuntiMappa() {
 }
 
 // Scheda di un layer, con dati in comune e storico
-export function caricaSchedaPunto(id) {
-  return db.rpc('scheda_punto', { id_punto: id });
+// Senza connessione si usa la copia in memoria (memoria-schede.js), se c'è.
+export async function caricaSchedaPunto(id) {
+  if (navigator.onLine) {
+    const r = await db.rpc('scheda_punto', { id_punto: id });
+    if (!erroreDiRete(r)) { if (!r.error) ricordaPunto(id, r.data); return r; }
+  }
+  const copia = puntoInMemoria(id);
+  if (copia) return { data: copia, error: null, daMemoria: true };
+  return { data: null, error: { code: 'NON_IN_MEMORIA', message: 'non in memoria' }, status: 0 };
 }
 
 // Puntino singolo in un punto della mappa (gradi)
@@ -32,9 +41,12 @@ export function classificaCampanello(idCitofono, idCampanello, tipo, campi = {})
 // Colonne del punto che l'app può cambiare
 const CAMPI_PUNTO = ['tipo', 'nome', 'cognome', 'telefono', 'via', 'civico', 'campi', 'info', 'da_ricontattare'];
 
-export function modificaPunto(id, valori) {
+// Senza connessione la modifica resta sul dispositivo come bozza (vedi bozze.js), tranne il cambio
+// di tipo (trasformazione), che si fa solo con la connessione.
+export function modificaPunto(id, valori, descrizione = '') {
   for (const k of Object.keys(valori)) if (!CAMPI_PUNTO.includes(k)) throw new Error('Campo non previsto: ' + k);
-  return db.from('punti').update(valori).eq('id', id).select('id').single();
+  if ('tipo' in valori) return db.from('punti').update(valori).eq('id', id).select('id').single();
+  return scriviOBozza('punto', { id, valori }, descrizione || `Layer: ${Object.keys(valori).join(', ')}`);
 }
 
 export function spostaPunto(id, lon, lat) {
@@ -54,10 +66,16 @@ export function salvaPosizioneGruppo(idCitofono, tipo, lon, lat) {
 }
 
 // Layer di un tipo collegati ai campanelli di un citofono (elenco del puntino di gruppo)
-export function puntiDelGruppo(idCitofono, tipo) {
-  return db.from('punti')
-    .select('id, tipo, info, campanello:campanelli(id, nome, cognome, ultimo_contatto, ordine), citofono:citofoni(via, civico)')
-    .eq('citofono_id', idCitofono).eq('tipo', tipo);
+export async function puntiDelGruppo(idCitofono, tipo) {
+  if (navigator.onLine) {
+    const r = await db.from('punti')
+      .select('id, tipo, info, campanello:campanelli(id, nome, cognome, ultimo_contatto, ordine), citofono:citofoni(via, civico)')
+      .eq('citofono_id', idCitofono).eq('tipo', tipo);
+    if (!erroreDiRete(r)) return r;
+  }
+  const copia = gruppoInMemoria(idCitofono, tipo);
+  if (copia) return { data: copia, error: null, daMemoria: true };
+  return { data: null, error: { code: 'NON_IN_MEMORIA', message: 'non in memoria' }, status: 0 };
 }
 
 // Collega un puntino singolo a un campanello (regole nel database, funzione collega_punto)
@@ -66,10 +84,8 @@ export function collegaPunto(idPunto, idCampanello) {
 }
 
 // Aggiornamento di un puntino singolo (per i collegati si usa quello del campanello)
-export async function salvaAggiornamentoPunto(idPunto, testo, contaContatto) {
-  const risposta = await db.from('aggiornamenti')
-    .insert({ punto_id: idPunto, testo, conta_contatto: contaContatto })
-    .select('testo, data, conta_contatto, autore_nome').single();
-  if (!risposta.error && contaContatto) segnalaContatto();   // il mini cruscotto si aggiorna
+export async function salvaAggiornamentoPunto(idPunto, testo, contaContatto, descrizione = '') {
+  const risposta = await scriviOBozza('aggiornamento', { punto_id: idPunto, testo, conta: contaContatto }, descrizione);
+  if (!risposta.error && !risposta.bozza && contaContatto) segnalaContatto();   // il mini cruscotto si aggiorna
   return risposta;
 }
