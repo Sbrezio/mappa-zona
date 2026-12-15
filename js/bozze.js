@@ -177,6 +177,19 @@ function testoQuante(n) {
 }
 
 let elencoAperto = false;
+const infoAperta = { rete: false, bozze: false };   // spiegazioni aperte con il tasto "i"
+
+// Tasto "i": mostra o nasconde la spiegazione sotto la riga
+function tastoInfo(chiaveInfo) {
+  const b = crea('button', { type: 'button', className: 'tasto-info', textContent: 'i', 'aria-label': 'Maggiori informazioni' });
+  b.setAttribute('aria-expanded', String(infoAperta[chiaveInfo]));
+  b.addEventListener('click', () => { infoAperta[chiaveInfo] = !infoAperta[chiaveInfo]; disegnaBarra(); });
+  return b;
+}
+
+function spiegazione(chiaveInfo, testo) {
+  return infoAperta[chiaveInfo] ? crea('span', { className: 'spiegazione-rete', textContent: testo }) : null;
+}
 
 function disegnaBarra() {
   const barra = document.getElementById('barra-rete');
@@ -188,7 +201,9 @@ function disegnaBarra() {
   if (!online) {
     righe.push(crea('div', { className: 'riga-rete senza-rete' }, [
       crea('strong', { textContent: 'Nessuna connessione' }),
-      crea('span', { textContent: 'Aggiornamenti e campi di testo restano su questo dispositivo, da inviare dopo. Nuovi citofoni, spostamenti ed eliminazioni non si possono fare.' }),
+      tastoInfo('rete'),
+      spiegazione('rete', 'Aggiornamenti e campi di testo restano su questo dispositivo, da inviare dopo. '
+        + 'Si aprono solo le schede dei citofoni già inquadrati con il campo. Nuovi citofoni, spostamenti ed eliminazioni non si possono fare.'),
     ]));
   }
 
@@ -203,10 +218,12 @@ function disegnaBarra() {
     vedi.addEventListener('click', () => { elencoAperto = !elencoAperto; disegnaBarra(); });
     righe.push(crea('div', { className: 'riga-rete bozze' }, [
       crea('strong', { textContent: testoQuante(lista.length) }),
-      crea('span', { className: 'nota-bozze', textContent: lista.length === 1
-        ? 'Resta solo su questo dispositivo finché non la invii.'
-        : 'Restano solo su questo dispositivo finché non le invii.' }),
+      tastoInfo('bozze'),
       crea('div', { className: 'azioni-bozze' }, [vedi, invia]),
+      spiegazione('bozze', (lista.length === 1
+        ? 'Resta solo su questo dispositivo finché non la invii'
+        : 'Restano solo su questo dispositivo finché non le invii')
+        + ' con "Invia tutte" (serve la connessione). "Vedi" mostra l\'elenco.'),
     ]));
     if (elencoAperto) righe.push(elencoBozze(lista));
   } else {
