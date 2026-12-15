@@ -21,7 +21,7 @@ import { attivaAvvisoCopie } from './avviso-copie.js';
 
 // Numero di versione dell'app.
 // Va aumentato insieme a VERSIONE in sw.js a ogni pubblicazione.
-export const VERSIONE = '0.11.0';
+export const VERSIONE = '0.11.1';
 document.getElementById('versione-app').textContent = `versione ${VERSIONE}`;
 
 // Mostra se c'è connessione a internet.

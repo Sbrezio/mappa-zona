@@ -24,7 +24,7 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
-#app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto 1fr; }
+#app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto auto 1fr;   /* testata, barra della rete, barra delle copie, mappa */ }
 
 /* Barra in alto: tiene conto della tacca dei telefoni (safe-area) */
 .barra {
