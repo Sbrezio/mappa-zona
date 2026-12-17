@@ -2,7 +2,7 @@
 // Le regole di accesso del database decidono chi può fare cosa: qui si chiede e basta.
 // Ogni funzione restituisce { data, error } come la libreria di Supabase.
 
-import { db } from './database.js';
+import { db, tutteLeRighe } from './database.js';
 import { segnalaContatto } from './contatti.js';
 import { scriviOBozza, erroreDiRete } from './bozze.js';
 import { ricordaPunto, puntoInMemoria, gruppoInMemoria } from './memoria-schede.js';
@@ -11,7 +11,7 @@ const punto = (lon, lat) => `SRID=4326;POINT(${lon} ${lat})`;
 
 // Puntini per la mappa: singoli e di gruppo (uno per citofono e tipo, con il numero)
 export function caricaPuntiMappa() {
-  return db.rpc('punti_mappa');
+  return tutteLeRighe('punti_mappa');
 }
 
 // Scheda di un layer, con dati in comune e storico

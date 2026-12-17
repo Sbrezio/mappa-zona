@@ -2,7 +2,7 @@
 // I contatti li registra il database quando si salva un aggiornamento che conta (al massimo uno al giorno
 // per persona). Qui si leggono i conteggi, gli obiettivi mensili, le ferie e i promemoria.
 
-import { db } from './database.js';
+import { db, tutteLeRighe } from './database.js';
 import { mesiTra } from './calendario-lavoro.js';
 
 // Avviso interno: un aggiornamento appena salvato conta come contatto (il mini cruscotto si aggiorna)
@@ -22,7 +22,7 @@ export async function persone() {
 export async function conteggi(dal, al, idPersone) {
   const risultato = new Map(idPersone.map((id) => [id, new Map()]));
   if (!idPersone.length) return risultato;
-  const { data, error } = await db.rpc('contatti_per_giorno', { dal, al, persone: idPersone });
+  const { data, error } = await tutteLeRighe('contatti_per_giorno', { dal, al, persone: idPersone }, ['utente_id', 'data']);
   if (error) throw error;
   for (const r of data || []) risultato.get(r.utente_id)?.set(r.data, r.n);
   return risultato;

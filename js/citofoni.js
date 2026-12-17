@@ -2,7 +2,7 @@
 // Le regole di accesso del database decidono chi può fare cosa: qui si chiede e basta.
 // Ogni funzione restituisce { data, error } come la libreria di Supabase.
 
-import { db } from './database.js';
+import { db, tutteLeRighe } from './database.js';
 import { oggi } from './aiuti.js';
 import { segnalaContatto } from './contatti.js';
 import { scriviOBozza, erroreDiRete } from './bozze.js';
@@ -15,7 +15,7 @@ const CAMPI_CAMPANELLO = ['nome', 'cognome', 'telefono', 'telefono2', 'subaltern
 
 // Citofoni visibili, con il numero di campanelli (per la mappa)
 export function caricaCitofoni() {
-  return db.rpc('citofoni_mappa');
+  return tutteLeRighe('citofoni_mappa');
 }
 
 // Scheda completa di un citofono: { citofono, campanelli: [...] }.

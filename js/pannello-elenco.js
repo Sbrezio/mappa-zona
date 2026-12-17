@@ -7,7 +7,7 @@
 // Tutto con elementi DOM e textContent: nessun testo degli utenti inserito come HTML.
 
 import { crea, messaggio, testoErrore } from './aiuti.js';
-import { db } from './database.js';
+import { tutteLeRighe } from './database.js';
 import { laMappa } from './mappa.js';
 import { apriCitofono, chiudiScheda } from './scheda-citofono.js';
 import { apriPunto } from './scheda-punto.js';
@@ -67,7 +67,7 @@ async function leggi() {
   if (!pannello.firstChild || pannello.dataset.cosa !== cosa) {
     pannello.replaceChildren(testata(), crea('p', { className: 'scheda-carico', textContent: 'Carico…' }));
   }
-  const { data, error } = await db.rpc('elenco_dati', { cosa });
+  const { data, error } = await tutteLeRighe('elenco_dati', { cosa });
   if (n !== letturaN) return;
   if (error) {
     pannello.replaceChildren(testata(), crea('p', { className: 'scheda-carico', textContent: testoErrore(error).replace('Non salvato', 'Elenco non letto') }));

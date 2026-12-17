@@ -23,3 +23,20 @@ export const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHIAVE_PUB
     storageKey: 'mappa-zona:accesso',
   },
 });
+
+// Il server manda al massimo 1.000 righe per richiesta: per gli elenchi che possono essere
+// più lunghi (citofoni, puntini, elenco dei dati) si chiedono blocchi da 1.000, in un ordine
+// fisso (colonne "ordine", che insieme devono essere uniche), finché arriva un blocco incompleto.
+// Restituisce { data, error } come la libreria di Supabase.
+const RIGHE_PER_BLOCCO = 1000;
+export async function tutteLeRighe(funzione, parametri = {}, ordine = ['id']) {
+  const righe = [];
+  for (let da = 0; ; da += RIGHE_PER_BLOCCO) {
+    let richiesta = db.rpc(funzione, parametri);
+    for (const colonna of ordine) richiesta = richiesta.order(colonna);
+    const { data, error, status } = await richiesta.range(da, da + RIGHE_PER_BLOCCO - 1);
+    if (error) return { data: null, error, status };
+    righe.push(...(data || []));
+    if (!data || data.length < RIGHE_PER_BLOCCO) return { data: righe, error: null, status };
+  }
+}
